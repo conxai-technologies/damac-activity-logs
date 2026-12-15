@@ -595,15 +595,27 @@ def render_examples(t, data):
 
 def forward_old_links():
     """Old links into index.html (…/#Ibiza-T241 from time and motion, …/#BL515
-    from the activity log) go on to the page that now has them."""
+    from the activity log) go on to the page that now has them. QA/QC's own "User
+    activity" link (…/#Golf%20Gate%202) goes to Pilot time and motion – Part 3 when
+    a unit there matches it."""
     pages = {u["slug"]: build_time_motion.page_file(u["site"]) for u in build_time_motion.read_units()}
     known = ",".join(f'"{s}":"{p}"' for s, p in sorted(pages.items()))
+    activity = build_time_motion.page_file("activity")
+    workflow = build_time_motion.page_file("tm-part3")
     return f"""<script>
 /* index.html used to be time and motion (…/#Ibiza-T241) and the activity log (…/#BL515). Send them on. */
 (function(){{
   var h = decodeURIComponent(location.hash.slice(1)).replace(/^u-/, '');
   var pages = {{{known}}};
-  if (h) location.replace((pages[h] || '{build_time_motion.page_file("activity")}') + location.hash);
+  if (!h) return;
+  if (pages[h]) return location.replace(pages[h] + location.hash);
+  var key = h.toLowerCase();
+  fetch('data/time-motion-part3.json', {{cache: 'no-store'}}).then(function (r) {{ return r.json(); }}).then(function (d) {{
+    var hit = (d.units || []).some(function (u) {{
+      return [u.name, u.project].some(function (n) {{ return n && n.toLowerCase().indexOf(key) >= 0; }});
+    }});
+    location.replace((hit ? '{workflow}' : '{activity}') + location.hash);
+  }}, function () {{ location.replace('{activity}' + location.hash); }});
 }})();
 </script>"""
 

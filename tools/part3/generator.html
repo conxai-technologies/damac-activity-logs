@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 3 generator</title>
+<meta name="claude:search" content="A desktop tool that reads one unit's timer, change log and snag list from the QA/QC snagging platform, previews labour time, deleted and edited AI snags and a timeline as bar charts, and publishes the data to a GitHub repository as a pull request. Inputs are a project link, two Matterport capture times and dates, and a QA/QC sign-in. Also known as a data generator or publisher for a time and motion dashboard.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<style>
+/*@CHROME_CSS@*/
+/*@CHARTS_CSS@*/
+:root{color-scheme:light}
+.wrap{padding-top:22px}
+header.g{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;
+  border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px;app-region:drag}
+header.g a,header.g button{app-region:no-drag}
+header.g h1{font-size:30px;line-height:1.05;margin:0 0 6px;letter-spacing:-.01em}
+header.g p{margin:0;color:var(--ink2);max-width:70ch;font-size:14px}
+header.g .to{font-size:12.5px;color:var(--ink2);text-align:right}
+header.g .to a{color:var(--ink);font-weight:600}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.card h2{font-size:15px;margin:0 0 4px}
+.card .card-sub{margin:0 0 12px}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;
+  font-size:11.5px;font-weight:700;margin-right:7px;vertical-align:1px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--ink2)}
+input{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-width:0}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
+.fields{display:grid;gap:10px}
+.caps{display:grid;grid-template-columns:auto 1fr 1fr 1.4fr;gap:8px 8px;align-items:center;font-size:12.5px;color:var(--ink2)}
+.caps b{font-weight:650;color:var(--ink);white-space:nowrap}
+.caps input{width:100%}
+.caps .hd{font-size:10.8px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:650}
+.btn{font:inherit;font-size:14px;font-weight:650;background:var(--ink);color:#fff;border:1px solid var(--ink);
+  border-radius:8px;padding:9px 16px;cursor:pointer;min-height:40px}
+.btn:disabled{opacity:.45;cursor:progress}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.sm{font-size:12.5px;padding:5px 11px;min-height:32px;font-weight:600}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--ink2);text-decoration:underline;cursor:pointer}
+.row-b{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{font-size:13px;color:var(--ink2)} .status b{color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+#log{list-style:none;margin:12px 0 0;padding:0;font-size:12.8px;color:var(--ink2);max-height:180px;overflow:auto}
+#log li{padding:2px 0 2px 20px;position:relative}
+#log li::before{content:"\2022";position:absolute;left:6px;color:var(--muted)}
+#log li.good::before{content:"\2713";color:#1e7546;left:3px;font-weight:700}
+#log li.warn::before{content:"!";color:#a8720f;left:6px;font-weight:800}
+#log li.bad::before{content:"\2715";color:var(--warn);left:3px;font-weight:700}
+#log li.bad{color:var(--warn)}
+.done{border-left:3px solid #1e7546;padding:8px 12px;background:var(--panel);border-radius:0 8px 8px 0;font-size:13px;margin-top:12px}
+.done a{color:var(--ink);font-weight:650}
+.preview-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:26px 0 10px}
+.preview-h h2{font-size:20px;margin:0}
+.preview-h span{font-size:12.5px;color:var(--muted)}
+.units td,.units th{vertical-align:middle}
+.tag{display:inline-block;font-size:11px;font-weight:650;padding:1px 7px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--ink2)}
+.tag.wait{color:#8a5a00;border-color:#e4c98a;background:#fbf4e3}
+.install{max-width:640px}
+.install ol{padding-left:20px;font-size:14px;color:var(--ink2)}
+.codebox{display:flex;gap:8px;margin-top:10px}
+[hidden]{display:none !important}
+@media (max-width:980px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="g">
+  <div>
+    <h1>Part 3 generator</h1>
+    <p>Read a unit from QA/QC, check its charts, and publish it to the Pilot time and motion &ndash; Part 3 tab.</p>
+  </div>
+  <div class="to">Publishes to <a href="https://github.com/conxai-technologies/damac-activity-logs">conxai-technologies/damac-activity-logs</a><br>
+    Tab: <a href="https://conxai-technologies.github.io/damac-activity-logs/time-motion-part3.html">Pilot time and motion &ndash; Part 3</a></div>
+</header>
+
+<section class="card install" id="install" hidden>
+  <h2>Install this as an app first</h2>
+  <p class="card-sub">Pages in Claude cannot reach QA/QC or GitHub, so the generator runs as a Claude desktop app with
+  access to this Mac. There it runs a small script that signs in to QA/QC, reads the unit, and pushes the data with
+  this Mac&rsquo;s own GitHub login.</p>
+  <ol>
+    <li>Install it with the button below (Claude desktop app only), then open it from your apps.</li>
+    <li>Allow access to this Mac when the app asks.</li>
+    <li>Sign in to QA/QC once, paste a project link, enter the capture times, read, check, publish.</li>
+  </ol>
+  <p class="row-b"><button class="btn" id="install-btn" type="button" hidden>Install as app</button>
+    <span class="status" id="install-msg"></span></p>
+</section>
+
+<section class="card" id="access" hidden>
+  <h2>Allow access to this Mac</h2>
+  <p class="card-sub">The generator needs to run its script (Python, already on your Mac) and git. It keeps its files in
+  <span class="mono">~/Library/Application Support/damac-part3</span>.</p>
+  <p class="row-b"><button class="btn" id="access-btn" type="button">Allow and start</button>
+  <button class="btn ghost" id="manage-btn" type="button" hidden>Open permissions</button>
+  <span class="status" id="access-msg"></span></p>
+</section>
+
+<div id="app" hidden>
+  <div class="steps">
+    <section class="card" aria-labelledby="h1">
+      <h2 id="h1"><span class="n">1</span>QA/QC sign-in</h2>
+      <p class="card-sub">Your password goes only to QA/QC&rsquo;s sign-in service. The app keeps the sign-in, not the password.</p>
+      <div id="signed-in" hidden>
+        <p class="status">Signed in as <b id="signed-as"></b></p>
+        <button class="linkish" id="signout" type="button">Sign out</button>
+      </div>
+      <form class="fields" id="signin-form" hidden autocomplete="on">
+        <label>QA/QC email <input id="email" type="email" autocomplete="username" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <div class="row-b"><button class="btn" id="signin-btn" type="submit">Sign in</button></div>
+      </form>
+      <form class="fields" id="code-form" hidden>
+        <label><span id="code-prompt">Enter the code</span> <input id="code" inputmode="numeric" autocomplete="one-time-code"></label>
+        <div class="row-b"><button class="btn" type="submit">Continue</button></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="h2">
+      <h2 id="h2"><span class="n">2</span>Unit</h2>
+      <p class="card-sub">A link to any page of the unit&rsquo;s QA/QC project, and its Matterport captures (QA/QC has no record of them).</p>
+      <form class="fields" id="unit-form">
+        <label>QA/QC project link <input id="link" type="url" placeholder="https://qaqc.conxai.ai/projects/&hellip;/change-log" required></label>
+        <p class="status" id="known" hidden></p>
+        <div class="caps" role="group" aria-label="Matterport captures">
+          <span></span><span class="hd">Hours</span><span class="hd">Minutes</span><span class="hd">Date</span>
+          <b>Capture 1</b>
+          <input id="c1h" type="number" min="0" step="1" inputmode="numeric" aria-label="Capture 1 hours">
+          <input id="c1m" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Capture 1 minutes">
+          <input id="c1d" type="date" aria-label="Capture 1 date">
+          <b>Capture 2</b>
+          <input id="c2h" type="number" min="0" step="1" inputmode="numeric" aria-label="Capture 2 hours">
+          <input id="c2m" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Capture 2 minutes">
+          <input id="c2d" type="date" aria-label="Capture 2 date">
+        </div>
+        <div class="row-b"><button class="btn" id="read-btn" type="submit">Read from QA/QC</button>
+          <span class="status" id="read-msg"></span></div>
+      </form>
+      <ol id="log" aria-live="polite"></ol>
+    </section>
+
+    <section class="card" aria-labelledby="h3">
+      <h2 id="h3"><span class="n">3</span>Publish</h2>
+      <p class="card-sub">Pushes the data file to GitHub as a pull request. Someone with review rights approves and merges
+      it; the tab updates a minute later.</p>
+      <p class="status" id="pub-what">Read a unit first.</p>
+      <div class="row-b"><button class="btn" id="publish-btn" type="button" disabled>Publish to GitHub</button></div>
+      <div class="done" id="pub-done" hidden></div>
+    </section>
+  </div>
+
+  <div class="preview-h"><h2>Preview</h2><span id="preview-note">The tab as it will look once merged</span></div>
+  <p class="card" id="no-preview">Nothing to show yet.</p>
+  <div class="strip needs-preview" id="p3-strip" hidden></div>
+  <section class="card needs-preview" hidden><div class="card-head"><h2>Labour time by unit</h2></div><div id="p3-labour"></div></section>
+  <section class="card needs-preview" hidden><div class="card-head"><h2>AI material snags deleted</h2></div><div id="p3-deleted"></div></section>
+  <section class="card needs-preview" hidden><div class="card-head"><h2>AI material snags edited</h2></div><div id="p3-edited"></div></section>
+  <section class="card needs-preview" hidden><div class="card-head"><h2>Timeline</h2></div><div id="p3-timeline"></div></section>
+
+  <section class="card" aria-labelledby="h-units">
+    <div class="card-head"><h2 id="h-units">Units on the tab</h2>
+      <p class="card-sub">What main holds, plus units published here and not merged yet. Open one to change its captures or read it again.</p></div>
+    <table class="t units"><thead><tr><th>Unit</th><th>Read from QA/QC</th><th>Capture 1</th><th>Capture 2</th><th>Status</th><th></th></tr></thead>
+      <tbody id="units-body"><tr><td colspan="6">Loading&hellip;</td></tr></tbody></table>
+  </section>
+</div>
+</div>
+
+<script type="application/json" id="py-src">/*@PY_JSON@*/</script>
+<script>/*@METRICS_JS@*/</script>
+<script>/*@CHARTS_JS@*/</script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const PY = JSON.parse($("py-src").textContent);
+  const C = window.P3Charts;
+  const S = { desktop: null, app: null, script: null, pub: null, unit: null, busy: false };
+
+  const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  const pid = (text) => ((String(text || "").match(UUID) || [])[0] || "").toLowerCase() || null;
+
+  function logLine(msg, kind) {
+    const li = document.createElement("li");
+    li.textContent = msg;
+    if (kind) li.className = kind;
+    $("log").appendChild(li);
+    li.scrollIntoView({ block: "nearest" });
+  }
+
+  /* ---------- the local script ---------- */
+
+  async function ensureScript() {
+    if (!S.app) {
+      const home = await S.desktop.os.homedir();
+      S.app = home + "/Library/Application Support/damac-part3";
+      S.script = S.app + "/part3.py";
+    }
+    await S.desktop.fs.mkdir(S.app, { recursive: true });
+    const now = await S.desktop.fs.readFile(S.script, "utf8").catch(() => null);
+    if (now !== PY) await S.desktop.fs.writeFile(S.script, PY, "utf8");
+  }
+
+  async function run(args, opts = {}) {
+    await ensureScript();
+    return new Promise((resolve, reject) => {
+      const p = S.desktop.childProcess.spawn("/usr/bin/python3", [S.script, ...args]);
+      let buf = "", err = "", result = null, error = null;
+      p.stdout.on("data", (chunk) => {
+        buf += chunk;
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim();
+          buf = buf.slice(i + 1);
+          if (!line) continue;
+          let m;
+          try { m = JSON.parse(line); } catch (e) { continue; }
+          if (m.log) { if (!opts.quiet) logLine(m.log); }
+          else if (m.need) {
+            (opts.onNeed ? opts.onNeed(m.prompt) : Promise.reject())
+              .then((code) => p.stdin.write(code + "\n"), () => p.kill());
+          }
+          else if (m.result) result = m.result;
+          else if (m.error) error = m.error;
+        }
+      });
+      p.stderr.on("data", (c) => { err += c; });
+      p.on("error", (e) => reject(e));
+      p.on("close", (code) => {
+        if (result) resolve(result);
+        else reject(new Error(error || err.trim().split("\n").pop() || "The script stopped (" + code + ")"));
+      });
+      if (opts.input != null) p.stdin.write(opts.input + "\n");
+    });
+  }
+
+  function busy(on, btn) {
+    S.busy = on;
+    ["signin-btn", "read-btn", "publish-btn"].forEach((id) => { $(id).disabled = on || (id === "publish-btn" && !S.unit); });
+    if (btn && on) btn.dataset.label = btn.textContent;
+  }
+
+  /* ---------- sign-in ---------- */
+
+  function showSignedIn(email) {
+    $("signed-in").hidden = !email;
+    $("signin-form").hidden = !!email;
+    $("code-form").hidden = true;
+    $("signed-as").textContent = email || "";
+  }
+
+  function askCode(prompt) {
+    return new Promise((resolve, reject) => {
+      $("code-prompt").textContent = prompt || "Enter the code";
+      $("signin-form").hidden = true;
+      $("code-form").hidden = false;
+      $("code").value = "";
+      $("code").focus();
+      $("code-form").onsubmit = (e) => {
+        e.preventDefault();
+        const v = $("code").value.trim();
+        $("code-form").hidden = true;
+        v ? resolve(v) : reject(new Error("No code"));
+      };
+    });
+  }
+
+  $("signin-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("email").value.trim(), password = $("password").value;
+    busy(true);
+    try {
+      const r = await run(["signin"], { input: JSON.stringify({ email, password }), onNeed: askCode });
+      showSignedIn(r.email);
+      logLine("Signed in to QA/QC as " + r.email, "good");
+    } catch (err) {
+      showSignedIn(null);
+      logLine(err.message, "bad");
+    } finally {
+      $("password").value = "";
+      busy(false);
+    }
+  });
+
+  $("signout").addEventListener("click", async () => {
+    await run(["signout"], { quiet: true }).catch(() => null);
+    showSignedIn(null);
+  });
+
+  /* ---------- captures ---------- */
+
+  function capsFromFields() {
+    return [1, 2].map((n) => {
+      const h = $("c" + n + "h").value, m = $("c" + n + "m").value;
+      return { minutes: h === "" && m === "" ? null : (+h || 0) * 60 + (+m || 0), date: $("c" + n + "d").value || null };
+    });
+  }
+  function fillCaps(caps) {
+    (caps || []).slice(0, 2).forEach((c, i) => {
+      const n = i + 1, has = c && c.minutes != null && c.minutes !== "";
+      $("c" + n + "h").value = has ? Math.floor(c.minutes / 60) : "";
+      $("c" + n + "m").value = has ? Math.round(c.minutes % 60) : "";
+      $("c" + n + "d").value = (c && c.date) || "";
+    });
+  }
+  function capText(c) {
+    if (!c || (c.minutes == null && !c.date)) return "–";
+    return (c.minutes != null ? C.fmtDur(c.minutes) : "time –") + (c.date ? ", " + C.dayLabel(c.date) : "");
+  }
+
+  function publishedUnit(id) { return S.pub && (S.pub.units || []).find((u) => u.id === id); }
+
+  $("link").addEventListener("input", () => {
+    const id = pid($("link").value), u = id && publishedUnit(id);
+    $("known").hidden = !u;
+    if (u) {
+      const caps = P3.captures(u), has = caps.some((c) => c.minutes != null || c.date);
+      const empty = capsFromFields().every((c) => c.minutes == null && !c.date);
+      $("known").textContent = "On the tab already: " + u.name + ", read " + C.dayLabel(u.fetched_at.slice(0, 10), true) + "."
+        + (has && empty ? " Its captures are filled in below." : has ? "" : " No captures entered for it yet.");
+      if (has && empty) fillCaps(caps);
+    }
+  });
+  ["c1h", "c1m", "c1d", "c2h", "c2m", "c2d"].forEach((id) => $(id).addEventListener("change", () => {
+    if (S.unit && pid($("link").value) === S.unit.id) { S.unit.captures = capsFromFields(); preview(); }
+  }));
+
+  /* ---------- read ---------- */
+
+  $("unit-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = pid($("link").value);
+    $("log").innerHTML = "";
+    if (!id) { logLine("That link has no QA/QC project id in it (…/projects/<id>/…)", "bad"); return; }
+    busy(true);
+    $("pub-done").hidden = true;
+    try {
+      const out = S.app + "/unit-" + id + ".json";
+      const r = await run(["fetch", id, "--out", out]);
+      const rec = JSON.parse(await S.desktop.fs.readFile(out, "utf8"));
+      rec.captures = capsFromFields();
+      S.unit = rec;
+      logLine("Read " + r.name + ": " + r.ai + " AI snags, " + r.events + " change-log entries"
+        + (r.timer != null ? ", " + C.plural(r.timer, "timer session") : ""), "good");
+      if (r.timer == null) logLine("The timer could not be read (" + r.timer_error + "); manual snagging will show as 0", "warn");
+      if (!rec.captures.some((c) => c.minutes != null)) logLine("No capture time entered: the labour chart will flag it", "warn");
+      preview();
+    } catch (err) {
+      logLine(err.message, "bad");
+      if (/Sign in/i.test(err.message)) showSignedIn(null);
+    } finally {
+      busy(false);
+    }
+  });
+
+  /* ---------- preview ---------- */
+
+  function preview() {
+    const base = (S.pub && S.pub.units) || [];
+    let units = base.slice();
+    if (S.unit) {
+      const i = units.findIndex((u) => u.id === S.unit.id);
+      if (i >= 0) units[i] = S.unit; else units.push(S.unit);
+    }
+    const show = units.length > 0;
+    $("no-preview").hidden = show;
+    document.querySelectorAll(".needs-preview").forEach((el) => { el.hidden = !show; });
+    if (show) C.render(units);
+    const u = S.unit;
+    $("publish-btn").disabled = !u || S.busy;
+    $("pub-what").textContent = u
+      ? u.name + ": " + u.issues.filter((i) => i.ai && !i.nm).length + " AI material snags, " + u.events.length
+        + " change-log entries; capture 1 " + capText(u.captures[0]) + "; capture 2 " + capText(u.captures[1]) + "."
+      : "Read a unit first.";
+  }
+
+  /* ---------- publish ---------- */
+
+  $("publish-btn").addEventListener("click", async () => {
+    if (!S.unit) return;
+    busy(true);
+    try {
+      S.unit.captures = capsFromFields();
+      const file = S.app + "/publish-" + S.unit.id + ".json";
+      await S.desktop.fs.writeFile(file, JSON.stringify(S.unit), "utf8");
+      logLine("Publishing " + S.unit.name);
+      const r = await run(["publish", "--unit", file]);
+      const box = $("pub-done");
+      box.hidden = false;
+      box.innerHTML = "";
+      const p1 = document.createElement("p");
+      p1.style.margin = "0 0 6px";
+      p1.textContent = "Pushed to branch " + r.branch + " (" + r.commit + "): " + r.units.join(", ") + ".";
+      const a = document.createElement("a");
+      a.href = r.pull_request; a.textContent = r.branch === "part3-data" ? "Open the pull request" : "See the pull request";
+      const b = document.createElement("a");
+      b.href = r.page; b.textContent = "the tab";
+      const p2 = document.createElement("p");
+      p2.style.margin = "0";
+      p2.append(a, document.createTextNode(" and ask a reviewer to approve and merge it; then check "), b, document.createTextNode("."));
+      box.append(p1, p2);
+      logLine("Pushed to GitHub", "good");
+      await loadPublished();
+    } catch (err) {
+      logLine(err.message, "bad");
+    } finally {
+      busy(false);
+    }
+  });
+
+  /* ---------- units on the tab ---------- */
+
+  async function loadPublished() {
+    try {
+      const out = S.app + "/published.json";
+      await run(["published", "--out", out], { quiet: true });
+      S.pub = JSON.parse(await S.desktop.fs.readFile(out, "utf8"));
+    } catch (err) {
+      S.pub = { units: [], main: [], pending: [] };
+      $("units-body").innerHTML = "";
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 6; td.textContent = "Could not read the repository: " + err.message;
+      tr.appendChild(td); $("units-body").appendChild(tr);
+      preview();
+      return;
+    }
+    const body = $("units-body");
+    body.innerHTML = "";
+    S.pub.units.forEach((u) => {
+      const caps = P3.captures(u);
+      const tr = document.createElement("tr");
+      const cells = [u.name, C.dayLabel(u.fetched_at.slice(0, 10), true), capText(caps[0]), capText(caps[1])];
+      cells.forEach((t, i) => { const td = document.createElement(i ? "td" : "th"); td.textContent = t; tr.appendChild(td); });
+      const st = document.createElement("td"), tag = document.createElement("span");
+      const waiting = (S.pub.pending || []).indexOf(u.id) >= 0 || !S.pub.on_main;
+      tag.className = "tag" + (waiting ? " wait" : "");
+      tag.textContent = waiting ? "Waiting for merge" : "On the tab";
+      st.appendChild(tag); tr.appendChild(st);
+      const act = document.createElement("td"), btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn sm ghost"; btn.textContent = "Open";
+      btn.addEventListener("click", () => {
+        $("link").value = "https://qaqc.conxai.ai/projects/" + u.id + "/change-log";
+        fillCaps(caps);
+        S.unit = JSON.parse(JSON.stringify(u));
+        S.unit.captures = capsFromFields();
+        $("known").hidden = false;
+        $("known").textContent = "Opened the published copy, read " + C.dayLabel(u.fetched_at.slice(0, 10), true)
+          + ". Change the captures and publish, or read it again from QA/QC.";
+        preview();
+        $("unit-form").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      act.appendChild(btn); tr.appendChild(act);
+      body.appendChild(tr);
+    });
+    if (!S.pub.units.length) body.innerHTML = '<tr><td colspan="6">No units yet.</td></tr>';
+    preview();
+  }
+
+  /* ---------- start ---------- */
+
+  function drawIcon() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#14171a";
+    g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 56) : g.rect(0, 0, 256, 256); g.fill();
+    [["#a672cb", 150], ["#1e7546", 110], ["#cf7b26", 176], ["#5e60ce", 90]].forEach(([col, w], i) => {
+      g.fillStyle = col;
+      g.beginPath();
+      const y = 50 + i * 42;
+      g.roundRect ? g.roundRect(44, y, w, 26, [0, 8, 8, 0]) : g.rect(44, y, w, 26);
+      g.fill();
+    });
+    return c.toDataURL("image/png");
+  }
+
+  async function startApp() {
+    $("access").hidden = true;
+    $("app").hidden = false;
+    try {
+      const st = await run(["status"], { quiet: true });
+      showSignedIn(st.email);
+    } catch (err) {
+      showSignedIn(null);
+      logLine("Could not run the script: " + err.message, "bad");
+    }
+    loadPublished();
+  }
+
+  async function start() {
+    const desktop = await (window.claude && window.claude.use ? window.claude.use("desktop") : Promise.resolve(null)).catch(() => null);
+    S.desktop = desktop;
+    if (!desktop || !desktop.fs) {
+      $("install").hidden = false;
+      const state = desktop && desktop.install ? await desktop.install.state().catch(() => "unavailable") : "unavailable";
+      const btn = $("install-btn");
+      if (state === "available" || (state === "installed" && desktop.install.open)) {
+        btn.hidden = false;
+        btn.textContent = state === "installed" ? "Open app" : "Install as app";
+        btn.onclick = async () => {
+          const r = await desktop.install[state === "installed" ? "open" : "request"]().catch((e) => e.message);
+          $("install-msg").textContent = r === "installed" ? "Installed: open it from your apps." : r === "cancelled" ? "" : String(r);
+        };
+      } else {
+        $("install-msg").textContent = state === "installed"
+          ? "Installed on this Mac: open it from your apps."
+          : "Open this page in the Claude desktop app to install it.";
+      }
+      return;
+    }
+    desktop.app.dock.setIcon(drawIcon()).catch(() => null);
+    const perm = await desktop.permissions.state("full-access").catch(() => "unavailable");
+    if (perm === "granted") return startApp();
+    $("access").hidden = false;
+    if (perm === "denied") { $("manage-btn").hidden = false; $("access-msg").textContent = "Access was turned off for this app."; }
+    if (perm === "unavailable") $("access-msg").textContent = "Access is not available in this window yet; try again in a moment.";
+    $("access-btn").onclick = async () => {
+      const r = await desktop.permissions.request(["full-access"]).catch((e) => ({ "full-access": e.message }));
+      if (r["full-access"] === "granted") startApp();
+      else { $("access-msg").textContent = "Not allowed (" + r["full-access"] + ")."; $("manage-btn").hidden = false; }
+    };
+    $("manage-btn").onclick = () => desktop.permissions.manage().catch(() => null);
+  }
+
+  start();
+}
+</script>
+</body>
+</html>
