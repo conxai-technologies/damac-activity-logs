@@ -282,6 +282,23 @@ pages in Claude cannot reach other sites, so it is installed as a desktop app
    so the app links to it; once approved and merged the tab updates. Until this
    tab itself is on `main`, the data goes onto its branch, `time-motion-part3`.
 
+**Without the Claude app.** If Claude cannot be given access to the Mac, the
+same page runs from this repository: double-click
+`tools/part3/Part 3 generator.command`, or run
+
+```sh
+python3 tools/part3/part3.py serve
+```
+
+It opens the generator in the default browser at `http://127.0.0.1:8767/`
+(the next free port if that one is taken) and does the same three steps, with
+the same files and sign-in, for as long as its Terminal window stays open. The
+page is built from this checkout each time it loads, so pull first to get the
+latest charts. Only this Mac can reach it: it listens on 127.0.0.1 only,
+answers only to that address, and refuses any call without the token written
+into the page, so other sites open in the browser cannot use it. It can only
+run the script's own commands and read or write its own files.
+
 `part3.py` also runs from a terminal (`python3 tools/part3/part3.py --help`);
 `publish --dry-run` makes the commit without pushing it. After changing the
 generator or the chart code, rebuild and republish the artifact.

@@ -13,6 +13,8 @@ own from a terminal. Standard library only, Python 3.9+.
   part3.py published --out F   the units on the tab now: main, plus any not yet merged
   part3.py publish --unit F    put the unit into data/time-motion-part3.json on the
                                rolling data branch and print the pull request link
+  part3.py serve               the generator page in this Mac's browser, run from the
+                               repository: for when the Claude app cannot be given access
 
 Each line on stdout is one JSON object: {"log": ...} for progress, {"need": "code"}
 when a sign-in code is wanted (send it as a line on stdin), and finally
@@ -531,6 +533,167 @@ def publish(unit, dry_run=False):
             "page": PAGE_URL}
 
 
+# ----------------------------------------------------------------- serve ---
+
+SERVE_COMMANDS = {"signin", "status", "signout", "fetch", "published", "publish"}
+APP_FILE = re.compile(r"^(?:(?:unit|publish)-[0-9a-f-]{36}|published)\.json$")
+
+
+def serve(port, open_browser=True):
+    """The generator page on 127.0.0.1, talking to this script: the Claude desktop app's
+    route without the app. Only this Mac can reach it, and every call needs the token
+    that is written into the page, so other sites open in the browser cannot use it."""
+    import secrets
+    import threading
+    import webbrowser
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    here = os.path.abspath(__file__)
+    root = os.path.dirname(os.path.dirname(os.path.dirname(here)))
+    if not os.path.exists(os.path.join(root, "build_part3.py")):
+        raise Fail("Run serve from the damac-activity-logs repository: python3 tools/part3/part3.py serve")
+    sys.path.insert(0, root)
+    import build_part3
+
+    os.makedirs(APP_DIR, exist_ok=True)
+    app_dir = os.path.abspath(APP_DIR)
+    token = secrets.token_urlsafe(24)
+    jobs, lock = {}, threading.Lock()
+
+    def app_file(path, write=False):
+        path = os.path.abspath(str(path or ""))
+        name = os.path.basename(path)
+        if os.path.dirname(path) != app_dir or not APP_FILE.match(name) or (write and not name.startswith("publish-")):
+            raise Fail("That is not one of the generator's files")
+        return path
+
+    def start_job(args):
+        args = [str(x) for x in args or []]
+        if not args or args[0] not in SERVE_COMMANDS:
+            raise Fail("Unknown command")
+        for flag, value in zip(args, args[1:]):
+            if flag in ("--out", "--unit"):
+                app_file(value)
+        p = subprocess.Popen([sys.executable, here] + args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, universal_newlines=True, bufsize=1)
+        job = {"p": p, "out": "", "err": "", "pumps": []}
+
+        def pump(stream, key):
+            for line in stream:
+                with lock:
+                    job[key] += line
+        for stream, key in ((p.stdout, "out"), (p.stderr, "err")):
+            t = threading.Thread(target=pump, args=(stream, key), daemon=True)
+            t.start()
+            job["pumps"].append(t)
+        jid = secrets.token_hex(8)
+        with lock:
+            jobs[jid] = job
+        return {"id": jid}
+
+    def api(path, b):
+        if path == "/api/read":
+            f = app_file(b.get("path"))
+            if not os.path.exists(f):
+                raise Fail("No such file yet")
+            with open(f) as fh:
+                return {"data": fh.read()}
+        if path == "/api/write":
+            with open(app_file(b.get("path"), write=True), "w") as fh:
+                fh.write(str(b.get("data", "")))
+            return {}
+        if path == "/api/start":
+            return start_job(b.get("args"))
+        with lock:
+            job = jobs.get(str(b.get("id")))
+        if not job:
+            raise Fail("That run has finished")
+        p = job["p"]
+        if path == "/api/stdin":
+            p.stdin.write(str(b.get("data", "")))
+            p.stdin.flush()
+            return {}
+        if path == "/api/kill":
+            p.kill()
+            return {}
+        if path == "/api/poll":
+            done = p.poll() is not None and not any(t.is_alive() for t in job["pumps"])
+            o, e = int(b.get("out") or 0), int(b.get("err") or 0)
+            with lock:
+                out, err = job["out"][o:], job["err"][e:]
+            if done:
+                with lock:
+                    jobs.pop(str(b.get("id")), None)
+                try:
+                    p.stdin.close()
+                except OSError:
+                    pass
+            return {"out": out, "err": err, "out_next": o + len(out), "err_next": e + len(err),
+                    "done": done, "code": p.returncode if done else None}
+        raise Fail("Unknown call")
+
+    hosts = set()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def send(self, code, body, ctype="application/json"):
+            data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.headers.get("Host") not in hosts:
+                return self.send(403, {"error": "Open the generator at its own address"})
+            if urllib.parse.urlsplit(self.path).path != "/":
+                return self.send(404, {"error": "Not found"})
+            cfg = json.dumps({"token": token, "app": app_dir}).replace("<", "\\u003c")
+            page = build_part3.render_generator()  # read afresh, so a reload shows edits
+            page = page.replace("</head>", "<script>window.PART3_LOCAL = %s;</script>\n</head>" % cfg, 1)
+            self.send(200, page.encode("utf-8"), "text/html")
+
+        def do_POST(self):
+            if self.headers.get("Host") not in hosts or not hmac.compare_digest(
+                    self.headers.get("X-Part3-Token", ""), token):
+                return self.send(403, {"error": "Not allowed: reload the generator page"})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                self.send(200, api(urllib.parse.urlsplit(self.path).path, json.loads(self.rfile.read(n) or b"{}")))
+            except Fail as e:
+                self.send(400, {"error": str(e)})
+            except Exception as e:  # report, don't hang the page
+                self.send(500, {"error": "%s: %s" % (type(e).__name__, e)})
+
+    server = None
+    for p in range(port, port + 20):
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", p), Handler)
+            break
+        except OSError:
+            continue
+    if server is None:
+        raise Fail("No free port from %d to %d" % (port, port + 19))
+    p = server.server_address[1]
+    hosts.update({"127.0.0.1:%d" % p, "localhost:%d" % p})
+    url = "http://127.0.0.1:%d/" % p
+    print("Part 3 generator: %s\nKeep this window open while you use it; press Ctrl+C to stop." % url, flush=True)
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
+
+
 # ------------------------------------------------------------------ main ---
 
 def main():
@@ -547,7 +710,18 @@ def main():
     pu = sub.add_parser("publish")
     pu.add_argument("--unit", required=True)
     pu.add_argument("--dry-run", action="store_true", help="make the commit but do not push it")
+    sv = sub.add_parser("serve", help="the generator page in this Mac's browser")
+    sv.add_argument("--port", type=int, default=8767)
+    sv.add_argument("--no-open", action="store_true", help="do not open the browser")
     a = ap.parse_args()
+
+    if a.cmd == "serve":
+        try:
+            serve(a.port, not a.no_open)
+        except Fail as e:
+            print(str(e), file=sys.stderr)
+            sys.exit(1)
+        return
 
     try:
         if a.cmd == "signin":
