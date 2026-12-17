@@ -18,6 +18,7 @@ PAGES = [
     ("tm-ibiza", "Pilot time and motion Lagoons \u2013 Ibiza", "time-motion-ibiza.html"),
     ("tm-gems", "Pilot time and motion Hills \u2013 Gems", "time-motion-gems.html"),
     ("tm-part3", "Pilot time and motion \u2013 Part 3", "time-motion-part3.html"),
+    ("stages", "Workflow stages", "workflow-stages.html"),
     ("perf", "Performance review", "performance-review.html"),
     ("walkthrough", "Workflow Walkthrough", "workflow-walkthrough.html"),
     ("review", "Archived Review Stats", "review-stats.html"),

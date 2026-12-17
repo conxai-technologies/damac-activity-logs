@@ -1,6 +1,6 @@
 # DAMAC snagging pilot
 
-Eight tabs, one masthead. Each page is a real file with its own URL, so any of
+Nine tabs, one masthead. Each page is a real file with its own URL, so any of
 them can be linked to on its own.
 
 **https://conxai-technologies.github.io/damac-activity-logs/**
@@ -11,6 +11,7 @@ them can be linked to on its own.
 | Pilot time and motion Lagoons – Ibiza | `time-motion-ibiza.html` | `data/qaqc-time-motion.xlsx` via `build_time_motion.py` |
 | Pilot time and motion Hills – Gems | `time-motion-gems.html` | the same workbook, same script |
 | Pilot time and motion – Part 3 | `time-motion-part3.html` | `data/time-motion-part3.json`, written by the Part 3 generator (`tools/part3/`) and drawn in the browser by `assets/part3/`; frame by `build_part3.py` |
+| Workflow stages | `workflow-stages.html` | `data/workflow-stages.json`, written by the Part 3 generator and drawn in the browser by `assets/stages/`; frame by `build_stages.py` |
 | Performance review | `performance-review.html`, and `performance-review-t240.html` etc. per unit | `data/performance-review.json` and `assets/performance-review/` via `build_performance_review.py` |
 | Workflow Walkthrough | `workflow-walkthrough.html` | `assets/walkthrough/` via `build_walkthrough.py` |
 | Archived Review Stats | `review-stats.html` | `data/review-stats.json` via `build_review.py` |
@@ -282,6 +283,10 @@ pages in Claude cannot reach other sites, so it is installed as a desktop app
    so the app links to it; once approved and merged the tab updates. Until this
    tab itself is on `main`, the data goes onto its branch, `time-motion-part3`.
 
+The same app reads the **workflow stages** (*Read stages*, beside the unit
+form) and publishes them with, or without, a unit: one commit carries
+whichever of the two data files changed.
+
 **Without the Claude app.** If Claude cannot be given access to the Mac, the
 same page runs from this repository: double-click
 `tools/part3/Part 3 generator.command`, or run
@@ -299,15 +304,53 @@ answers only to that address, and refuses any call without the token written
 into the page, so other sites open in the browser cannot use it. It can only
 run the script's own commands and read or write its own files.
 
-`part3.py` also runs from a terminal (`python3 tools/part3/part3.py --help`);
-`publish --dry-run` makes the commit without pushing it. After changing the
+`part3.py` also runs from a terminal (`python3 tools/part3/part3.py --help`):
+`stages --out F` reads the workflow stages, `publish --unit F --stages F`
+publishes either or both, and `publish --dry-run` makes the commit without
+pushing it. After changing the
 generator or the chart code, rebuild and republish the artifact.
+
+## Workflow stages
+
+Where each DAMAC unit is in the workflow QA/QC shows at the top of its overview
+(Stage 0 Pre-Inspection, Stage 1 Snagging & De-Snag, Stage 2 Pre-Viewing Prep,
+Stage 3 Customer Viewing, Stage 4 Key Handover, DLP), and how far it has gone
+through Stage 1's seven steps. Charts only, like Part 3: `data/workflow-stages.json`
+comes from the Part 3 generator (*Read stages*, then *Publish*) and arrives by
+pull request; `assets/stages/` draws it, and the generator's preview uses the
+same code.
+
+The generator reads it the way QA/QC's own pages do, from:
+
+- **Units** — the projects of the `damac` organisation
+  (`GET /api/mw/organisations/me`), from `GET /api/customer/projects`, less
+  test, demo and sandbox projects (QA/QC's overview counts them, so a
+  development can show one unit more there). Development and cluster come from
+  the project's metadata, else from its name, as on the overview.
+- **Stage** — the project's `settings.metadata.unit_stage` (`0`–`4` or
+  `dlp`), set by *Move to Stage N* on the unit's dashboard. Unset means
+  Stage 1, as QA/QC shows it.
+- **Stage 1 steps** — `settings.metadata.unit_substages`, the ticked steps:
+  auto snagging, tactile & MEP snagging, QA review, Capture 1 rectification,
+  auto desnagging, Capture 2 rectification, QA report approved. A step is
+  open once the steps it needs are done (QA review needs both snagging steps;
+  each later step the one before). The two rectification steps also need 70%
+  and 80% of material snags fixed, and every high-priority one, on the latest
+  capture (`…/captures` and its snag list): fixed, rectified, verified and
+  closed count 1, accepted-needs-rework ½; not-in-scope, deleted and
+  non-material snags are left out. A second capture counts Capture 1
+  rectification and auto desnagging as done.
+
+Checked against QA/QC's own unit dashboards on 17 Dec 2026 (T245, T241, 803:
+the same step states, percentages and high-priority counts). The data holds
+unit names, stages, step states and snag counts only. Deep link:
+`…/workflow-stages.html#T245` highlights a unit.
 
 ## Rebuilding
 
 Every page is generated. `build.py` builds archived activities and then calls
 `build_review.py`, `build_time_motion.py`, `build_review_timelines.py` and
-`build_performance_review.py`, `build_walkthrough.py` and `build_part3.py`, so one command refreshes the site. Time and motion reads the workbook directly (cell fills included), which
+`build_performance_review.py`, `build_walkthrough.py`, `build_part3.py` and `build_stages.py`, so one command refreshes the site. Time and motion reads the workbook directly (cell fills included), which
 needs `openpyxl`:
 
 ```sh

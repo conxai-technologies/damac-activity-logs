@@ -22,6 +22,7 @@ from theme import GENERATED
 ROOT = Path(__file__).parent
 SLUG = "tm-part3"
 ASSETS = ROOT / "assets" / "part3"
+STAGES = ROOT / "assets" / "stages"
 TOOLS = ROOT / "tools" / "part3"
 GEN_OUT = TOOLS / "dist" / "part3-generator.html"
 
@@ -158,6 +159,8 @@ def render_generator():
         "/*@PY_JSON@*/": json.dumps(py).replace("<", "\\u003c"),
         "/*@METRICS_JS@*/": script_safe((ASSETS / "metrics.js").read_text(encoding="utf-8")),
         "/*@CHARTS_JS@*/": script_safe((ASSETS / "charts.js").read_text(encoding="utf-8")),
+        "/*@STAGES_CSS@*/": (STAGES / "stages.css").read_text(encoding="utf-8"),
+        "/*@STAGES_JS@*/": script_safe((STAGES / "stages.js").read_text(encoding="utf-8")),
     }
     for k, v in parts.items():
         assert tpl.count(k) == 1, k
