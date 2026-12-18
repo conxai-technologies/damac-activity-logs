@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pilot time and motion - Part 3: read a unit from QA/QC and publish it to the site.
+"""Pilot time and motion - latest: read a unit from QA/QC and publish it to the site.
 
 The Part 3 generator app (a Claude desktop app) runs this script; it also runs on its
 own from a terminal. Standard library only, Python 3.9+.
@@ -8,15 +8,16 @@ own from a terminal. Standard library only, Python 3.9+.
                                on stdout if the account has two-step sign-in
   part3.py status              who is signed in
   part3.py signout             forget the sign-in
-  part3.py fetch LINK --out F  read one QA/QC project (timer, change log, snag list)
-                               into the slim unit record the charts are drawn from
+  part3.py fetch LINK --out F  read one QA/QC project (timer, change log, snag list,
+                               workflow stage) into the slim unit record the tab is
+                               drawn from
   part3.py published --out F   the units on the tab now: main, plus any not yet merged
-  part3.py stages --out F      read the workflow stage of every DAMAC unit, as the QA/QC
-                               overview shows it, into the record the Workflow stages
-                               tab is drawn from
+  part3.py stages --out F      read the workflow stage of every unit on the tab again,
+                               as QA/QC's unit dashboards show it
   part3.py publish --unit F --stages F
-                               put the unit (and/or the stages) into the site's data on
-                               the rolling data branch and print the pull request link
+                               put the unit (and/or the fresh stages) into the site's
+                               data on the rolling data branch and print the pull
+                               request link
   part3.py serve               the generator page in this Mac's browser, run from the
                                repository: for when the Claude app cannot be given access
 
@@ -24,8 +25,9 @@ Each line on stdout is one JSON object: {"log": ...} for progress, {"need": "cod
 when a sign-in code is wanted (send it as a line on stdin), and finally
 {"result": {...}} or {"error": "..."}.
 
-What is kept from QA/QC: snag ids cut to 8 characters, statuses, creation times and
-the non-material tag; for each change-log entry its time, the person's initials, the
+What is kept from QA/QC: snag ids cut to 8 characters, statuses, priorities, creation
+times, the non-material tag and the initials of the person who added a manual snag; the
+unit's workflow stage and Stage 1 steps; for each change-log entry its time, the person's initials, the
 action, the fields it changed, the photo count of a fix upload and the snag status a
 fix review set; timer sessions with initials. No emails, IPs, notes, descriptions or
 photos, because the site is public.
@@ -67,13 +69,11 @@ SNAGGING_USE_CASE = "88ed835e-ab0c-4dab-99f5-7f5f705011d5"
 REPO_URL = "https://github.com/conxai-technologies/damac-activity-logs"
 DATA_PATH = "data/time-motion-part3.json"
 DATA_BRANCH = "part3-data"            # the generator's rolling pull request branch
-FEATURE_BRANCH = "time-motion-part3"  # the branch that adds the tab, until it is merged
 PAGE_URL = "https://conxai-technologies.github.io/damac-activity-logs/time-motion-part3.html"
-STAGES_PATH = "data/workflow-stages.json"
-STAGES_PAGE_URL = "https://conxai-technologies.github.io/damac-activity-logs/workflow-stages.html"
-ABOUT = ("Pilot time and motion - Part 3: one record per QA/QC project (unit), read from its "
-         "timer, change log and snag list by tools/part3/part3.py. Snag ids cut to 8 characters; "
-         "people as initials. Matterport captures are entered in the Part 3 generator.")
+ABOUT = ("Pilot time and motion - latest: one record per QA/QC project (unit), read from its "
+         "timer, change log, snag list and workflow stage by tools/part3/part3.py. Snag ids cut to "
+         "8 characters; people as initials. Matterport captures are entered in the Part 3 generator.")
+UNKNOWN = "Unknown"  # a snag's creator that QA/QC no longer lists
 
 # The workflow at the top of the QA/QC overview, and Stage 1's substages, as QA/QC
 # defines them. A unit's stage is its project's unit_stage metadata (QA/QC shows a
@@ -103,9 +103,6 @@ STATUSES = {"open", "attended", "fixed", "rectified", "verified", "accepted_need
             "re_opened", "re_opened_key_released", "in_dispute", "nis", "closed", "deleted"}
 FIXED_STATUSES = {"fixed", "rectified", "verified", "closed"}
 HIGH = "high"  # the first of DAMAC's severity labels: QA/QC's "high priority"
-STAGES_ABOUT = ("Workflow stages: the stage of every DAMAC unit on the QA/QC overview, and where it is in "
-                "Stage 1, read by tools/part3/part3.py with the same rules as QA/QC. Test, demo and "
-                "sandbox projects are left out.")
 
 # Change-log actions named by the fields they change, where an entry lists none.
 ACTION_FIELDS = {
@@ -382,6 +379,34 @@ def snag_use_case(pid, token):
     return uc
 
 
+def now_iso():
+    return dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+def people(token, events):
+    """Email by QA/QC user id, to name the person who added a manual snag: the team list
+    QA/QC's own dashboard uses, then anyone in the unit's change log."""
+    emails = {}
+    try:
+        j = qaqc_get("/api/mw/user-management/members", token) or []
+        for m in j if isinstance(j, list) else j.get("members") or []:
+            if m.get("userId") and m.get("email"):
+                emails[m["userId"]] = m["email"]
+    except Fail:
+        pass
+    for e in events:
+        if e.get("user_id") and e.get("email"):
+            emails.setdefault(e["user_id"], e["email"])
+    return emails
+
+
+def creator(issue, emails):
+    by = str(issue.get("created_by") or "").strip()
+    if not by:
+        return None
+    return initials(by if "@" in by else emails.get(by)) or UNKNOWN
+
+
 def fetch_unit(pid, token):
     log("Reading the project")
     projects = qaqc_get("/api/customer/projects", token)
@@ -394,10 +419,11 @@ def fetch_unit(pid, token):
 
     log("Reading the snag list")
     caps = (qaqc_get("/api/var/qaqc/projects/%s/use-cases/%s/captures" % (pid, uc), token) or {}).get("captures") or []
-    capture = max([1] + [c.get("number") or 1 for c in caps])
+    numbers = sorted({1} | {c.get("number") or 1 for c in caps})
+    capture = numbers[-1]
     issues_path = "/api/var/qaqc/projects/%s/use-cases/%s/%s" % (
         pid, uc, "captures/%d/issues" % capture if capture > 1 else "issues")
-    issues = all_pages(issues_path, token, {}, "issues")
+    issues = all_pages(issues_path, token, {"limit": 200}, "issues")
 
     log("Reading the change log")
     # Without from and to the change log answers the last 30 days only; it allows a
@@ -415,8 +441,20 @@ def fetch_unit(pid, token):
     except Fail as e:
         timer_error = str(e)
 
+    emails = people(token, events) if any(i.get("created_by") for i in issues) else {}
+    fetched = now_iso()
     events = [e for e in events if e.get("item_type") == "issue" or (e.get("event_type") or "").startswith("snag.")]
     events.sort(key=lambda e: e.get("occurred_at") or "")
+    rows = []
+    for i in issues:
+        row = {"i": str(i.get("issue_uuid") or "")[:8], "ai": 0 if i.get("created_by") else 1,
+               "s": i.get("status"), "c": i.get("created_at"),
+               "nm": 1 if "kind:non-material" in (i.get("tags") or []) else 0}
+        if i.get("severity"):
+            row["pr"] = str(i["severity"]).strip().lower()
+        if not row["ai"]:
+            row["by"] = creator(i, emails)
+        rows.append(row)
     return {
         "id": pid,
         "project": p.get("name"),
@@ -424,15 +462,14 @@ def fetch_unit(pid, token):
         "tz": tz,
         "use_case": uc,
         "capture_no": capture,
-        "fetched_at": dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
+        "fetched_at": fetched,
         "captures": [{"minutes": None, "date": None}, {"minutes": None, "date": None}],
         "timer_error": timer_error,
+        "stage": stage_of(p, numbers, lambda: issues, fetched),
         "timer": None if timer is None else [
             {"e": a.get("event"), "u": initials(a.get("email")), "s": a.get("start"), "f": a.get("end")}
             for a in timer if a.get("start") and a.get("end")],
-        "issues": [{"i": str(i.get("issue_uuid") or "")[:8], "ai": 0 if i.get("created_by") else 1,
-                    "s": i.get("status"), "c": i.get("created_at"),
-                    "nm": 1 if "kind:non-material" in (i.get("tags") or []) else 0} for i in issues],
+        "issues": rows,
         "events": [slim_event(e) for e in events],
     }
 
@@ -473,19 +510,17 @@ def fix_progress(issues):
             "hp_fixed": int(hp_fixed) if hp_fixed == int(hp_fixed) else hp_fixed, "hp_total": len(high)}
 
 
-def unit_stage(p, token):
+def stage_of(p, numbers, latest_issues, read_at):
+    """The unit's stage as its QA/QC dashboard shows it. numbers: its capture numbers;
+    latest_issues(): the latest capture's snags, read only if a fix target is in question."""
     meta = (p.get("settings") or {}).get("metadata") or {}
     raw = str(meta.get("unit_stage") or "").strip().lower()
     known = raw in {w["id"] for w in WORKFLOW}
-    rec = {"id": p["uuid"], "project": p.get("name"), "name": unit_name(p.get("name")),
-           "development": development(p), "cluster": cluster(p), "stage": raw if known else "1", "stage_set": known}
+    rec = {"stage": raw if known else "1", "stage_set": known, "development": development(p),
+           "cluster": cluster(p), "captures": len(numbers), "read_at": read_at}
     if rec["stage"] != "1":
         return rec
     ticked = [x.strip() for x in str(meta.get("unit_substages") or "").split(",") if x.strip()]
-    uc = snag_use_case(p["uuid"], token)
-    base = "/api/var/qaqc/projects/%s/use-cases/%s" % (p["uuid"], uc)
-    caps = (qaqc_get(base + "/captures", token) or {}).get("captures") or []
-    numbers = sorted({1} | {c.get("number") or 1 for c in caps})
     second = len(numbers) > 1
     done = {s["id"] for s in STEPS if s["id"] in ticked} | (set(DONE_WITH_CAPTURE_2) if second else set())
     states, gates = [], {}
@@ -499,70 +534,56 @@ def unit_stage(p, token):
         else:
             # The only fix target still open is measured on the latest capture: Capture 1
             # rectification counts as done once there is a second capture.
-            n = numbers[-1]
-            issues = all_pages(base + ("/captures/%d/issues" % n if n > 1 else "/issues"), token, {"limit": 200}, "issues")
-            g = dict(fix_progress(issues), capture=n, required=s["fixed"])
+            g = dict(fix_progress(latest_issues()), capture=numbers[-1], required=s["fixed"])
             gates[s["id"]] = g
             met = g["percent"] >= s["fixed"] and g["hp_fixed"] >= g["hp_total"]
             states.append("available" if met else "awaiting_gate")
-    rec.update(captures=len(numbers), steps=states,
-               counted_done=[x for x in DONE_WITH_CAPTURE_2 if second and x not in ticked], gates=gates)
+    rec.update(steps=states, counted_done=[x for x in DONE_WITH_CAPTURE_2 if second and x not in ticked], gates=gates)
     return rec
 
 
-def fetch_stages(token):
-    log("Reading the DAMAC units")
-    me = qaqc_get("/api/mw/organisations/me", token) or {}
-    org = next((o for o in me.get("organisations") or [] if o.get("slug") == ORG_SLUG), None)
-    if not org:
-        raise Fail("This QA/QC login is not in the DAMAC organisation, so it cannot see its overview")
-    ids = set(org.get("projectIds") or [])
-    projects = [p for p in qaqc_get("/api/customer/projects", token) or []
-                if p.get("uuid") in ids and "Linie" not in (p.get("name") or "")]
-    keep = [p for p in projects if not LEFT_OUT.search(p.get("name") or "")]
+def unit_stage(p, token, read_at):
+    uc = snag_use_case(p["uuid"], token)
+    base = "/api/var/qaqc/projects/%s/use-cases/%s" % (p["uuid"], uc)
+    caps = (qaqc_get(base + "/captures", token) or {}).get("captures") or []
+    numbers = sorted({1} | {c.get("number") or 1 for c in caps})
+    n = numbers[-1]
+    latest = lambda: all_pages(base + ("/captures/%d/issues" % n if n > 1 else "/issues"), token, {"limit": 200}, "issues")
+    return {"id": p["uuid"], "name": unit_name(p.get("name")), "stage": stage_of(p, numbers, latest, read_at)}
+
+
+def fetch_stages(token, ids):
+    """The stage of each unit on the tab, read again."""
+    log("Reading the units")
+    projects = {p.get("uuid"): p for p in qaqc_get("/api/customer/projects", token) or []}
+    missing = [i for i in ids if i not in projects]
+    if missing:
+        log("This QA/QC login cannot see %d of the units; their stages stay as they are" % len(missing))
+    keep = [projects[i] for i in ids if i in projects]
+    if not keep:
+        raise Fail("This QA/QC login cannot see any of the units on the tab")
     log("Reading the stage of %d units" % len(keep))
-    units, done = [], 0
+    read_at, units, done = now_iso(), [], 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        for rec in pool.map(lambda p: unit_stage(p, token), keep):
+        for rec in pool.map(lambda p: unit_stage(p, token, read_at), keep):
             units.append(rec)
             done += 1
             if done % 8 == 0 and done < len(keep):
                 log("Read %d of %d units" % (done, len(keep)))
-    units.sort(key=lambda u: (u["development"], u["cluster"], u["project"] or ""))
-    return {"schema": 1, "about": STAGES_ABOUT,
-            "read_at": dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
-            "organisation": org.get("name") or "DAMAC", "left_out": len(projects) - len(keep),
-            "workflow": WORKFLOW, "steps": [{k: v for k, v in s.items() if k != "requires"} for s in STEPS],
-            "units": units}
+    return {"read_at": read_at, "units": units}
 
 
 def stages_summary(rec):
     """One line for the log: units per stage, and how Stage 1 stands."""
-    count = lambda pred: sum(1 for u in rec["units"] if pred(u))
-    parts = ["%d in %s" % (n, w["label"]) for w in rec["workflow"]
-             for n in [count(lambda u, i=w["id"]: u["stage"] == i)] if n]
-    ones = [u for u in rec["units"] if u["stage"] == "1"]
-    ready = sum(1 for u in ones if all(x == "done" for x in u.get("steps") or []))
-    waiting = sum(1 for u in ones if "awaiting_gate" in (u.get("steps") or []))
+    st = [u["stage"] for u in rec["units"]]
+    parts = ["%d in %s" % (n, w["label"]) for w in WORKFLOW
+             for n in [sum(1 for x in st if x["stage"] == w["id"])] if n]
+    ones = [x for x in st if x["stage"] == "1"]
+    ready = sum(1 for x in ones if all(y == "done" for y in x.get("steps") or []))
+    waiting = sum(1 for x in ones if "awaiting_gate" in (x.get("steps") or []))
     if ones:
         parts.append("%d with every Stage 1 step done, %d waiting for fixes" % (ready, waiting))
-    if rec.get("left_out"):
-        parts.append("%d test projects left out" % rec["left_out"])
     return "; ".join(parts)
-
-
-def serialize_stages(rec):
-    c = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-    head = ["  %s: %s," % (json.dumps(k), c(rec.get(k))) for k in ("schema", "about", "read_at", "organisation", "left_out")]
-    rows = lambda name, items, last=False: ('  "%s": [\n' % name + ",\n".join("    " + c(x) for x in items)
-                                            + "\n  ]" + ("" if last else ","))
-    return "\n".join(["{"] + head + [rows("workflow", rec["workflow"]), rows("steps", rec["steps"]),
-                                    rows("units", rec["units"], last=True), "}"]) + "\n"
-
-
-def newest(*recs):
-    recs = [r for r in recs if r]
-    return max(recs, key=lambda r: r.get("read_at") or "") if recs else None
 
 
 # ----------------------------------------------------------- data file ---
@@ -573,7 +594,7 @@ def serialize(units):
     parts = []
     for u in units:
         lines = ["    {"]
-        for k in ("id", "project", "name", "tz", "use_case", "capture_no", "fetched_at", "captures", "timer_error"):
+        for k in ("id", "project", "name", "tz", "use_case", "capture_no", "fetched_at", "captures", "timer_error", "stage"):
             lines.append("      %s: %s," % (h(k), c(u.get(k))))
 
         def block(name, rows, last=False):
@@ -584,7 +605,10 @@ def serialize(units):
         lines.append(block("events", u.get("events") or [], last=True))
         lines.append("    }")
         parts.append("\n".join(lines))
-    return '{\n  "schema": 2,\n  "about": %s,\n  "units": [\n%s\n  ]\n}\n' % (h(ABOUT), ",\n".join(parts))
+    rows = lambda items: "[\n" + ",\n".join("    " + c(x) for x in items) + "\n  ]"
+    steps = [{k: v for k, v in s.items() if k != "requires"} for s in STEPS]
+    return ('{\n  "schema": 3,\n  "about": %s,\n  "workflow": %s,\n  "steps": %s,\n  "units": [\n%s\n  ]\n}\n'
+            % (h(ABOUT), rows(WORKFLOW), rows(steps), ",\n".join(parts)))
 
 
 def merge(*lists):
@@ -600,6 +624,32 @@ def merge(*lists):
     return [by_id[i] for i in order]
 
 
+def keep_creators(unit, earlier):
+    """A manual snag's creator QA/QC can no longer name keeps the initials it was published with."""
+    known = {}
+    for u in earlier:
+        if u and u.get("id") == unit["id"]:
+            for i in u.get("issues") or []:
+                if i.get("by") and i["by"] != UNKNOWN:
+                    known[i["i"]] = i["by"]
+    for i in unit.get("issues") or []:
+        if i.get("by") == UNKNOWN and i["i"] in known:
+            i["by"] = known[i["i"]]
+    return unit
+
+
+def apply_stages(units, stages):
+    """Put freshly read stages into the units they belong to, unless the unit was read later."""
+    fresh = {s["id"]: s["stage"] for s in (stages or {}).get("units") or []}
+    n = 0
+    for u in units:
+        s = fresh.get(u["id"])
+        if s and (s.get("read_at") or "") >= ((u.get("stage") or {}).get("read_at") or ""):
+            u["stage"] = s
+            n += 1
+    return n
+
+
 # ------------------------------------------------------------------ git ---
 
 def git(*args, check=True, input=None):
@@ -613,7 +663,7 @@ def git(*args, check=True, input=None):
 
 
 def sync():
-    """Fetch main, the data branch and the feature branch into a small bare clone."""
+    """Fetch main and the data branch into a small bare clone."""
     if not os.path.isdir(REPO_DIR):
         os.makedirs(APP_DIR, exist_ok=True)
         log("Setting up a small copy of the repository")
@@ -624,7 +674,7 @@ def sync():
     log("Reading the repository on GitHub")
     heads = git("ls-remote", "--heads", "origin").stdout
     have = {line.split("refs/heads/")[1] for line in heads.splitlines() if "refs/heads/" in line}
-    for b in ("main", DATA_BRANCH, FEATURE_BRANCH):
+    for b in ("main", DATA_BRANCH):
         if b in have:
             git("fetch", "--quiet", "--filter=blob:none", "--depth", "1", "origin",
                 "+refs/heads/%s:refs/remotes/origin/%s" % (b, b))
@@ -639,14 +689,14 @@ def file_at(ref, path):
 
 
 def published():
-    """What main, the data branch and the feature branch hold: units and stages."""
+    """The units main holds, and those on the data branch's pull request."""
     have = sync()
     out = {"have": have}
-    for key, branch in (("main", "main"), ("pending", DATA_BRANCH), ("feature", FEATURE_BRANCH)):
-        ref = "refs/remotes/origin/" + branch
-        units = file_at(ref, DATA_PATH) if branch in have else None
-        out[key] = None if units is None else units.get("units") or []
-        out["stages_" + key] = file_at(ref, STAGES_PATH) if branch in have else None
+    for key, branch in (("main", "main"), ("pending", DATA_BRANCH)):
+        data = file_at("refs/remotes/origin/" + branch, DATA_PATH) if branch in have else None
+        out[key] = None if data is None else data.get("units") or []
+    if out["main"] is None:
+        raise Fail("The tab's data file (%s) is not on main" % DATA_PATH)
     return out
 
 
@@ -672,58 +722,40 @@ def publish(unit=None, stages=None, dry_run=False):
     if not unit and not stages:
         raise Fail("Read a unit or the workflow stages first")
     P = published()
-    have, new = P["have"], [unit] if unit else []
-    if P["main"] is not None:
-        # Every publish is one commit on top of main, so the rolling pull request never
-        # conflicts; what was published earlier but not merged yet is carried over.
-        base_units, base_stages = P["main"], P["stages_main"]
-        units = merge(P["main"], P["pending"], new)
-        st = newest(P["stages_main"], P["stages_pending"], stages)
-        parent, branch = git("rev-parse", "refs/remotes/origin/main").stdout.strip(), DATA_BRANCH
-        lease = "--force-with-lease=refs/heads/%s:%s" % (
-            branch, git("rev-parse", "refs/remotes/origin/" + branch).stdout.strip() if branch in have else "")
-    elif P["feature"] is not None:
-        # The tabs are not on main yet: add the data to their pull request instead.
-        base_units, base_stages = P["feature"], P["stages_feature"]
-        units = merge(P["feature"], new)
-        st = newest(P["stages_feature"], stages)
-        parent, branch = git("rev-parse", "refs/remotes/origin/" + FEATURE_BRANCH).stdout.strip(), FEATURE_BRANCH
-        lease = None
-    else:
-        raise Fail("The Part 3 tab is not in the repository yet (no %s on main or %s)" % (DATA_PATH, FEATURE_BRANCH))
-
+    have = P["have"]
+    # Every publish is one commit on top of main, so the rolling pull request never
+    # conflicts; what was published earlier but not merged yet is carried over.
+    before = serialize(P["main"])
+    units = json.loads(json.dumps(merge(P["main"], P["pending"], [keep_creators(unit, (P["pending"] or []) + P["main"])] if unit else [])))
+    staged = apply_stages(units, stages)
     files = {DATA_PATH: serialize(units)}
-    if st:
-        files[STAGES_PATH] = serialize_stages(st)
-    if files[DATA_PATH] == serialize(base_units) and (
-            not st or (base_stages and files[STAGES_PATH] == serialize_stages(base_stages))):
-        raise Fail("Nothing new to publish: the tabs already show this as it is")
+    if files[DATA_PATH] == before:
+        raise Fail("Nothing new to publish: the tab already shows this as it is")
+    parent, branch = git("rev-parse", "refs/remotes/origin/main").stdout.strip(), DATA_BRANCH
+    lease = "--force-with-lease=refs/heads/%s:%s" % (
+        branch, git("rev-parse", "refs/remotes/origin/" + branch).stdout.strip() if branch in have else "")
     what = []
     if unit:
-        what.append("Pilot time and motion - Part 3: %s, read %s" % (
+        what.append("Pilot time and motion - latest: %s, read %s" % (
             ", ".join(u["name"] for u in units if u["id"] == unit["id"]), unit.get("fetched_at", "")[:10]))
     if stages:
-        what.append("Workflow stages: %d units, read %s" % (len(stages["units"]), stages.get("read_at", "")[:10]))
+        what.append("Workflow stages of %d units, read %s" % (staged, stages.get("read_at", "")[:10]))
     commit = commit_on(parent, files, "\n".join(what) + "\n\nWritten by the Part 3 generator.")
     if dry_run:
         stat = git("diff", "--stat", parent, commit).stdout.strip()
         return {"branch": branch, "commit": commit[:7], "units": [u["name"] for u in units],
-                "stages": bool(stages), "dry_run": True, "diff": stat}
+                "stages": staged, "dry_run": True, "diff": stat}
     log("Pushing to GitHub (%s)" % branch)
-    args = ["push", "--quiet", "origin", "%s:refs/heads/%s" % (commit, branch)]
-    if lease:
-        args.insert(1, lease)
-    r = git(*args, check=False)
+    r = git("push", lease, "--quiet", "origin", "%s:refs/heads/%s" % (commit, branch), check=False)
     if r.returncode:
         msg = (r.stderr or r.stdout).strip()
         if "Authentication" in msg or "could not read Username" in msg or "403" in msg:
             raise Fail("GitHub refused the push: sign in to GitHub with git on this Mac (or check write access)")
         raise Fail("git push failed: %s" % msg.splitlines()[-1:])
     compare = "%s/compare/main...%s?expand=1&title=%s" % (
-        REPO_URL, branch, urllib.parse.quote("Pilot time and motion - Part 3 and workflow stages: data update"))
-    return {"branch": branch, "commit": commit[:7], "units": [u["name"] for u in units], "stages": bool(stages),
-            "pull_request": compare if branch == DATA_BRANCH else REPO_URL + "/pulls?q=is%3Apr+head%3A" + branch,
-            "page": PAGE_URL, "stages_page": STAGES_PAGE_URL}
+        REPO_URL, branch, urllib.parse.quote("Pilot time and motion - latest: data update"))
+    return {"branch": branch, "commit": commit[:7], "units": [u["name"] for u in units], "stages": staged,
+            "pull_request": compare, "page": PAGE_URL}
 
 
 # ----------------------------------------------------------------- serve ---
@@ -944,24 +976,21 @@ def main():
             say(result={"out": a.out, "name": rec["name"], "ai": len(ai), "events": len(rec["events"]),
                         "timer": None if rec["timer"] is None else len(rec["timer"]), "timer_error": rec["timer_error"]})
         elif a.cmd == "stages":
-            rec = fetch_stages(session()["id_token"])
+            P = published()
+            ids = [u["id"] for u in merge(P["main"], P["pending"])]
+            rec = fetch_stages(session()["id_token"], ids)
             with open(a.out, "w") as fh:
                 json.dump(rec, fh)
-            say(result={"out": a.out, "units": len(rec["units"]), "left_out": rec["left_out"],
-                        "summary": stages_summary(rec)})
+            say(result={"out": a.out, "units": len(rec["units"]), "summary": stages_summary(rec)})
         elif a.cmd == "published":
             P = published()
-            main, pending, feature = P["main"], P["pending"], P["feature"]
-            units = merge(main if main is not None else feature, pending)
-            on_main = main is not None
-            stages = newest(P["stages_main"], P["stages_pending"]) if on_main else P["stages_feature"]
+            main, pending = P["main"], P["pending"] or []
+            units = merge(main, pending)
             with open(a.out, "w") as fh:
-                json.dump({"units": units, "main": [u["id"] for u in main or []],
-                           "pending": [u["id"] for u in pending or [] if u not in (main or [])],
-                           "on_main": on_main, "stages": stages,
-                           "stages_pending": bool(on_main and stages and stages is not P["stages_main"])}, fh)
-            say(result={"out": a.out, "units": [u["name"] for u in units], "on_main": on_main,
-                        "stages_read_at": stages and stages.get("read_at")})
+                json.dump({"units": units, "main": [u["id"] for u in main],
+                           "pending": [u["id"] for u in pending if u not in main], "on_main": True,
+                           "workflow": WORKFLOW, "steps": [{k: v for k, v in x.items() if k != "requires"} for x in STEPS]}, fh)
+            say(result={"out": a.out, "units": [u["name"] for u in units]})
         elif a.cmd == "publish":
             load = lambda f: json.load(open(f)) if f else None
             say(result=publish(load(a.unit), load(a.stages), a.dry_run))

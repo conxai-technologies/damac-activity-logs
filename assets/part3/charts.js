@@ -1,9 +1,10 @@
-/* Pilot time and motion – Part 3: the charts.
+/* Pilot time and motion – latest: the charts.
 
-   P3Charts.render(units) draws the key figures, labour time by task, AI material
-   snags deleted and edited, and the timeline into the elements with ids p3-strip,
-   p3-labour, p3-deleted, p3-edited and p3-timeline (any that are missing are
-   skipped). Numbers come from metrics.js. Used by the Part 3 tab and the generator. */
+   P3Charts.render(units) draws the key figures, labour time by task, the number of
+   snags, AI material snags deleted and edited, and the timeline into the elements
+   with ids p3-strip, p3-labour, p3-snags, p3-deleted, p3-edited and p3-timeline (any
+   that are missing are skipped). Numbers come from metrics.js. Used by the tab and
+   the Part 3 generator. */
 (function (root) {
   "use strict";
 
@@ -89,17 +90,35 @@
       out += '<span class="tick" style="left:' + (100 * v / max).toFixed(3) + '%"><i></i><b>' + label(v) + "</b></span>";
     return '<div class="axis" aria-hidden="true">' + out + "</div>";
   }
-  function barRow(frac, segs, end) {
+  // A bar ends in its figure (time, share or count), then a muted count beside it and,
+  // where something needs saying, a "!" mark whose tooltip says it.
+  function barRow(frac, segs, end, note, flag) {
     var w = (100 * frac).toFixed(3) + "%";
     return '<div class="row-t"><div class="track"><div class="bar" style="width:' + w + '">' + segs + "</div>"
-      + '<span class="end mono" style="left:' + w + '">' + end + "</span></div></div>";
+      + '<span class="end" style="left:' + w + '">' + endText(end, note, flag) + "</span></div></div>";
+  }
+  function endText(end, note, flag) {
+    return '<b class="mono">' + esc(end) + "</b>" + (note ? '<span class="end-n">' + esc(note) + "</span>" : "") + (flag || "");
+  }
+  function flagMark(c, notes) {
+    return notes.length ? '<span class="flag" role="img"' + tipAttrs(c.u.name + "\n" + notes.join("\n")) + ">!</span>" : "";
+  }
+  // Room to keep right of the bars for the longest end label: all of it, and the figure
+  // alone on a narrow screen, where the muted count is left to the tooltip and table.
+  function endRoom(labels) {
+    var full = 0, short = 0;
+    labels.forEach(function (l) {
+      var main = String(l.end).length * 7.6 + 12, flag = l.flags && l.flags.length ? 21 : 0;
+      full = Math.max(full, main + (l.note ? 6 + String(l.note).length * 6.4 : 0) + flag);
+      short = Math.max(short, main + flag);
+    });
+    return ' style="--end:' + Math.ceil(full) + "px;--end-s:" + Math.ceil(short) + 'px"';
   }
   function axisRow(html) {
     return '<div class="row row-axis"><div class="row-l"></div><div class="row-t"><div class="track track-axis">' + html + "</div></div></div>";
   }
-  function rowLabel(c, sub) {
-    return '<div class="row-l"><a href="#u-' + esc(slug(c.u.name)) + '">' + esc(c.u.name) + "</a>"
-      + (sub ? '<span class="row-sub">' + sub + "</span>" : "") + "</div>";
+  function rowLabel(c) {
+    return '<div class="row-l"><a href="#u-' + esc(slug(c.u.name)) + '">' + esc(c.u.name) + "</a></div>";
   }
 
   var SOURCE = {
@@ -127,26 +146,31 @@
       var sum = cs.reduce(function (a, c) { return a + c.mins[t.key]; }, 0);
       return '<span class="lg t-' + t.key + '"><i class="sw"></i>' + esc(t.label) + ' <b class="mono">' + fmtDur(sum) + "</b></span>";
     }).join("");
-    var rows = cs.map(function (c) {
+    var labels = cs.map(function (c) {
+      var flags = [];
+      if (!c.capEntered && !c.mins.capture) flags.push("Capture time not entered");
+      if (!c.u.timer) flags.push("Timer not read");
+      if (c.longTimer.length) flags.push(plural(c.longTimer.length, "timer session") + " over " + P3.MAX_TIMER / 60 + " h left out");
+      return { end: fmtDur(c.total), note: plural(c.manualSnags.length, "manual snag"), flags: flags };
+    });
+    var rows = cs.map(function (c, i) {
       var segs = used.filter(function (t) { return c.mins[t.key] > 0; }).map(function (t) {
         return '<i class="seg t-' + t.key + '" style="flex:' + c.mins[t.key].toFixed(3) + '"'
           + tipAttrs(c.u.name + "\n" + t.label + ": " + fmtDur(c.mins[t.key]) + "\n" + SOURCE[t.key](c)) + "></i>";
       }).join("");
-      var notes = [];
-      if (!c.capEntered && !c.mins.capture) notes.push("capture time not entered");
-      if (!c.u.timer) notes.push("timer not read");
-      if (c.longTimer.length) notes.push(plural(c.longTimer.length, "timer session") + " over " + P3.MAX_TIMER / 60 + " h left out");
-      return '<div class="row">' + rowLabel(c, esc([plural(c.manualSnags.length, "manual snag")].concat(notes).join(" · ")))
-        + barRow(c.total / top, segs, fmtDur(c.total)) + "</div>";
+      var l = labels[i];
+      return '<div class="row">' + rowLabel(c) + barRow(c.total / top, segs, l.end, l.note, flagMark(c, l.flags)) + "</div>";
     }).join("");
-    var head = "<tr><th>Unit</th>" + used.map(function (t) { return "<th>" + esc(t.label) + "</th>"; }).join("") + "<th>Total</th></tr>";
-    var body = cs.map(function (c) {
+    var head = "<tr><th>Unit</th>" + used.map(function (t) { return "<th>" + esc(t.label) + "</th>"; }).join("")
+      + "<th>Total</th><th>Manual snags</th><th>Notes</th></tr>";
+    var body = cs.map(function (c, i) {
       return "<tr><th>" + esc(c.u.name) + "</th>" + used.map(function (t) {
         return '<td class="mono">' + (c.mins[t.key] ? fmtDur(c.mins[t.key]) : "–") + "</td>";
-      }).join("") + '<td class="mono"><b>' + fmtDur(c.total) + "</b></td></tr>";
+      }).join("") + '<td class="mono"><b>' + fmtDur(c.total) + '</b></td><td class="mono">' + c.manualSnags.length
+        + "</td><td>" + esc(labels[i].flags.join("; ")) + "</td></tr>";
     }).join("");
     el.innerHTML = '<div class="legend">' + legend + "</div>"
-      + '<div class="chart">' + rows + axisRow(axis(top, step, fmtDur)) + "</div>"
+      + '<div class="chart"' + endRoom(labels) + ">" + rows + axisRow(axis(top, step, fmtDur)) + "</div>"
       + '<details class="tview"><summary>Show as table, with every change-log section</summary><table class="t">' + head + body + "</table>"
       + cs.map(sectionTables).join("") + "</details>";
   }
@@ -174,13 +198,17 @@
     var max = Math.max.apply(null, cs.map(function (c) { return c.matCount; }).concat([1]));
     var step = niceStep(max, 6, [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]);
     var top = Math.ceil(max / step) * step;
-    var rows = cs.map(function (c) {
+    var labels = cs.map(function (c) {
+      var n = part(c);
+      return { end: pct(n, c.matCount), note: c.matCount ? n.toLocaleString("en-GB") + " of " + c.matCount.toLocaleString("en-GB") : "no AI material snags" };
+    });
+    var rows = cs.map(function (c, i) {
       var n = part(c), rest = c.matCount - n;
-      return '<div class="row">' + rowLabel(c, plural(c.matCount, "AI material snag"))
+      return '<div class="row">' + rowLabel(c)
         + barRow(c.matCount / top,
             (n ? '<i class="seg ' + cls + '" style="flex:' + n + '"' + tipAttrs(tipFor(c)) + "></i>" : "")
             + (rest ? '<i class="seg rest" style="flex:' + rest + '"' + tipAttrs(c.u.name + "\n" + restLabel + ": " + rest + " of " + c.matCount) + "></i>" : ""),
-            pct(n, c.matCount)) + "</div>";
+            labels[i].end, labels[i].note) + "</div>";
     }).join("");
     var legend = '<span class="lg ' + cls + '"><i class="sw"></i>' + partLabel + '</span><span class="lg rest"><i class="sw"></i>' + restLabel + "</span>";
     var head = "<tr><th>Unit</th><th>AI material snags</th><th>" + partLabel + "</th><th>Share</th>" + (extraCols ? extraCols.head : "") + "</tr>";
@@ -189,8 +217,151 @@
         + '</td><td class="mono">' + pct(part(c), c.matCount) + "</td>" + (extraCols ? extraCols.row(c) : "") + "</tr>";
     }).join("");
     el.innerHTML = '<div class="legend">' + legend + "</div>"
-      + '<div class="chart">' + rows + axisRow(axis(top, step, String)) + "</div>"
+      + '<div class="chart"' + endRoom(labels) + ">" + rows + axisRow(axis(top, step, String)) + "</div>"
       + '<details class="tview"><summary>Show as table</summary><table class="t">' + head + body + "</table></details>";
+  }
+
+  /* ---------- number of snags: one stacked bar per unit, by priority, creator or status ---------- */
+
+  /* Colours, checked with the dataviz palette validator on the white surface:
+     priority is a one-hue ordinal ramp (light end 2.1:1); creators and statuses take
+     categorical hues in a fixed order whose neighbours in any unit's bar pass (worst
+     CVD ΔE 12.6, normal vision 17.2); grey is the fold for the rare ones. Several
+     hues sit below 3:1 on white, so every bar has a tooltip and a table view. */
+  var PRIORITY = [
+    { key: "high", label: "High", c: "#8e2430" },
+    { key: "medium", label: "Medium", c: "#d0634d" },
+    { key: "low", label: "Low", c: "#eda083" },
+    { key: "", label: "No priority", c: "#c9d4de" }
+  ];
+  var STATUS = [
+    { key: "open", label: "Open", c: "#f2a600" },
+    { key: "other", label: "Other open statuses", c: "#9aa1a8", of: ["attended", "re_assigned", "re_opened_key_released", "in_dispute"] },
+    { key: "re_opened", label: "Re-opened", c: "#ec4647" },
+    { key: "accepted_needs_rework", label: "Accepted, needs rework", c: "#9b2f86" },
+    { key: "rectified", label: "Rectified", c: "#257de0" },
+    { key: "fixed", label: "Fixed", c: "#00b894" },
+    { key: "verified", label: "Verified", c: "#6a4ce2" },
+    { key: "closed", label: "Closed", c: "#008a17" },
+    { key: "nis", label: "Not in scope", c: "#c9d4de" }
+  ];
+  var STATUS_NAME = { open: "Open", attended: "Attended", fixed: "Fixed", rectified: "Rectified", verified: "Verified",
+    accepted_needs_rework: "Accepted, needs rework", re_assigned: "Re-assigned", re_opened: "Re-opened",
+    re_opened_key_released: "Re-opened, key released", in_dispute: "In dispute", nis: "Not in scope", closed: "Closed" };
+  var AI_HUE = "#257de0", PEOPLE_HUES = ["#f47230", "#00b894", "#f2a600", "#6a4ce2"], FOLD = "#9aa1a8";
+
+  function statusGroup(st) {
+    var g = STATUS.find(function (x) { return x.key === st || (x.of && x.of.indexOf(st) >= 0); });
+    return g ? g.key : "other";
+  }
+
+  // The categories of one breakdown, in stack order, each with a count per unit.
+  function snagCats(cs, mode) {
+    if (mode === "priority") {
+      return PRIORITY.map(function (p) {
+        return { label: p.label + (p.key ? " priority" : ""), short: p.label, c: p.c,
+          n: function (c) { return c.snags.priority[p.key] || 0; } };
+      });
+    }
+    if (mode === "status") {
+      return STATUS.map(function (g) {
+        return { label: g.label, short: g.label, c: g.c, n: function (c) {
+          return Object.keys(c.snags.status).reduce(function (a, st) { return a + (statusGroup(st) === g.key ? c.snags.status[st] : 0); }, 0);
+        }, detail: function (c) {
+          return g.of ? Object.keys(c.snags.status).filter(function (st) { return statusGroup(st) === g.key; })
+            .map(function (st) { return (STATUS_NAME[st] || st) + " " + c.snags.status[st]; }).join(", ") : "";
+        } };
+      });
+    }
+    // Added by: the AI first, then people by how many snags they added; past four
+    // people, and anyone QA/QC can no longer name, fold into one grey.
+    var tot = {};
+    cs.forEach(function (c) { Object.keys(c.snags.by).forEach(function (k) { if (k !== "AI") tot[k] = (tot[k] || 0) + c.snags.by[k]; }); });
+    var named = Object.keys(tot).filter(function (k) { return k !== "Unknown"; })
+      .sort(function (a, b) { return tot[b] - tot[a] || (a < b ? -1 : 1); });
+    var shown = named.slice(0, PEOPLE_HUES.length), rest = named.slice(PEOPLE_HUES.length).concat(tot.Unknown ? ["Unknown"] : []);
+    var cats = [{ label: "AI (auto snagging)", short: "AI", c: AI_HUE, n: function (c) { return c.snags.by.AI || 0; } }]
+      .concat(shown.map(function (k, i) {
+        return { label: k, short: k, c: PEOPLE_HUES[i], n: function (c) { return c.snags.by[k] || 0; } };
+      }));
+    if (rest.length) {
+      var onlyUnknown = rest.length === 1 && rest[0] === "Unknown";
+      cats.push({ label: onlyUnknown ? "Person not named on QA/QC" : "Other people", short: "Other", c: FOLD,
+        n: function (c) { return rest.reduce(function (a, k) { return a + (c.snags.by[k] || 0); }, 0); },
+        detail: onlyUnknown ? null : function (c) {
+          return rest.filter(function (k) { return c.snags.by[k]; }).map(function (k) {
+            return (k === "Unknown" ? "not named on QA/QC" : k) + " " + c.snags.by[k];
+          }).join(", ");
+        } });
+    }
+    return cats;
+  }
+
+  var snagMode = "priority";
+  var SNAG_MODES = [["priority", "Priority"], ["by", "Added by"], ["status", "Status"]];
+
+  function renderSnags(el, cs) {
+    var max = Math.max.apply(null, cs.map(function (c) { return c.snags.total; }).concat([1]));
+    var step = niceStep(max, 6, [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]);
+    var top = Math.ceil(max / step) * step;
+    var cats = snagCats(cs, snagMode);
+    var used = cats.filter(function (k) { return cs.some(function (c) { return k.n(c) > 0; }); });
+    var legend = used.map(function (k) {
+      var sum = cs.reduce(function (a, c) { return a + k.n(c); }, 0);
+      return '<span class="lg" style="--c:' + k.c + '"><i class="sw"></i>' + esc(k.label) + ' <b class="mono">' + sum.toLocaleString("en-GB") + "</b></span>";
+    }).join("");
+    var labels = cs.map(function (c) {
+      return { end: c.snags.total.toLocaleString("en-GB"), note: c.u.capture_no > 1 ? "capture " + c.u.capture_no : "" };
+    });
+    var rows = cs.map(function (c, i) {
+      var t = c.snags.total;
+      var segs = used.filter(function (k) { return k.n(c) > 0; }).map(function (k) {
+        var n = k.n(c), d = k.detail ? k.detail(c) : "";
+        return '<i class="seg" style="--c:' + k.c + ";flex:" + n + '"'
+          + tipAttrs(c.u.name + "\n" + k.label + ": " + n + " of " + t + " (" + pct(n, t) + ")" + (d ? "\n" + d : "")) + "></i>";
+      }).join("");
+      return '<div class="row">' + rowLabel(c) + barRow(t / top, segs, labels[i].end, labels[i].note) + "</div>";
+    }).join("");
+    var buttons = SNAG_MODES.map(function (m) {
+      return '<button type="button" class="seg-btn" data-mode="' + m[0] + '" aria-pressed="' + (m[0] === snagMode) + '">' + m[1] + "</button>";
+    }).join("");
+    el.innerHTML = '<div class="seg-ctl" role="group" aria-label="Break the snags down by">' + buttons + "</div>"
+      + '<div class="legend">' + legend + "</div>"
+      + '<div class="chart"' + endRoom(labels) + ">" + rows + axisRow(axis(top, step, String)) + "</div>"
+      + '<details class="tview"><summary>Show as table, with every breakdown</summary>' + snagTable(cs) + "</details>";
+    el.querySelectorAll(".seg-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        snagMode = b.getAttribute("data-mode");
+        renderSnags(el, cs);
+        var nb = el.querySelector('.seg-btn[data-mode="' + snagMode + '"]');
+        if (nb) nb.focus();
+      });
+    });
+  }
+
+  function snagTable(cs) {
+    var cols = [{ h: "Snags", n: function (c) { return c.snags.total; }, b: true }];
+    PRIORITY.forEach(function (p) {
+      if (cs.some(function (c) { return c.snags.priority[p.key]; })) cols.push({ h: p.label, n: function (c) { return c.snags.priority[p.key] || 0; } });
+    });
+    var by = {};
+    cs.forEach(function (c) { Object.keys(c.snags.by).forEach(function (k) { by[k] = (by[k] || 0) + c.snags.by[k]; }); });
+    Object.keys(by).sort(function (a, b) { return a === "AI" ? -1 : b === "AI" ? 1 : a === "Unknown" ? 1 : b === "Unknown" ? -1 : by[b] - by[a]; })
+      .forEach(function (k) { cols.push({ h: k === "AI" ? "Added by AI" : k === "Unknown" ? "Not named" : k, n: function (c) { return c.snags.by[k] || 0; } }); });
+    var sts = {};
+    cs.forEach(function (c) { Object.keys(c.snags.status).forEach(function (k) { sts[k] = 1; }); });
+    Object.keys(STATUS_NAME).filter(function (k) { return sts[k]; }).concat(Object.keys(sts).filter(function (k) { return !STATUS_NAME[k]; }))
+      .forEach(function (k) { cols.push({ h: STATUS_NAME[k] || k, n: function (c) { return c.snags.status[k] || 0; } }); });
+    cols.push({ h: "Left out: non-material", n: function (c) { return c.snags.nonMaterial; } },
+              { h: "Left out: deleted", n: function (c) { return c.snags.deleted; } });
+    var head = "<tr><th>Unit</th>" + cols.map(function (k) { return "<th>" + esc(k.h) + "</th>"; }).join("") + "</tr>";
+    var body = cs.map(function (c) {
+      return "<tr><th>" + esc(c.u.name) + "</th>" + cols.map(function (k) {
+        var v = k.n(c);
+        return '<td class="mono">' + (k.b ? "<b>" + v + "</b>" : v || "–") + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+    return '<div class="t-scroll"><table class="t">' + head + body + "</table></div>";
   }
 
   /* ---------- timeline: one line per unit, a point per activity and day ---------- */
@@ -262,11 +433,12 @@
       var d = addDays(first, i);
       ticks += '<span class="tick" style="left:' + x(d).toFixed(3) + '%"><i></i><b>' + dayLabel(d) + "</b></span>";
     }
-    var present = {};
+    var present = {}, endW = [];
     var rows = per.map(function (p) {
       var c = p.c, id = "u-" + slug(c.u.name);
       if (!p.days.length) {
-        return '<div class="row tl-row" id="' + id + '">' + rowLabel(c, "no dated activity yet") + '<div class="row-t"><div class="tl-track"></div></div></div>';
+        return '<div class="row tl-row" id="' + id + '">' + rowLabel(c) + '<div class="row-t"><div class="tl-track">'
+          + '<span class="tl-end" style="left:0">no dated activity yet</span></div></div></div>';
       }
       var x0 = x(p.days[0]), x1 = x(p.days[p.days.length - 1]);
       var dots = p.days.map(function (day) {
@@ -279,9 +451,15 @@
           return '<i class="pt t-' + l.key + (it.second ? " pt-2" : "") + '" style="left:calc(' + x(day).toFixed(3) + "% + " + off + 'px)"' + tipAttrs(text) + "></i>";
         }).join("");
       }).join("");
-      var sub = dayLabel(p.days[0]) + " – " + dayLabel(p.days[p.days.length - 1]) + " · " + plural(daysBetween(p.days[0], p.days[p.days.length - 1]) + 1, "day");
-      return '<div class="row tl-row" id="' + id + '">' + rowLabel(c, esc(sub))
-        + '<div class="row-t"><div class="tl-track"><i class="tl-line" style="left:' + x0.toFixed(3) + "%;width:" + (x1 - x0).toFixed(3) + '%"></i>' + dots + "</div></div></div>";
+      var lastDay = p.days[p.days.length - 1];
+      var onLast = LANES.filter(function (l) { return p.items[l.key] && p.items[l.key][lastDay]; }).length;
+      var days = plural(daysBetween(p.days[0], lastDay) + 1, "day");
+      var endTip = c.u.name + "\n" + dayLabel(p.days[0], true) + " – " + dayLabel(lastDay, true) + ": " + days;
+      endW.push((onLast - 1) * 6 + 11 + 7.1 * days.length);
+      return '<div class="row tl-row" id="' + id + '">' + rowLabel(c)
+        + '<div class="row-t"><div class="tl-track"><i class="tl-line" style="left:' + x0.toFixed(3) + "%;width:" + (x1 - x0).toFixed(3) + '%"></i>' + dots
+        + '<span class="tl-end mono" style="left:calc(' + x1.toFixed(3) + "% + " + ((onLast - 1) * 6 + 11) + 'px)"' + tipAttrs(endTip) + ">" + days + "</span>"
+        + "</div></div></div>";
     }).join("");
     var legend = LANES.filter(function (l) { return present[l.key]; }).map(function (l) {
       return '<span class="lg t-' + l.key + '"><i class="pt-sw' + (l.key === "published" ? " dia" : "") + '"></i>' + esc(l.label) + "</span>";
@@ -298,9 +476,17 @@
     });
     tableRows.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; });
     el.innerHTML = '<div class="legend">' + legend + "</div>"
-      + '<div class="chart tl">' + rows + axisRow('<div class="axis" aria-hidden="true">' + ticks + "</div>") + "</div>"
+      + '<div class="chart tl" style="--end:' + Math.ceil(Math.max.apply(null, endW.concat([60])) + 4) + 'px">' + rows + axisRow('<div class="axis" aria-hidden="true">' + ticks + "</div>") + "</div>"
       + '<details class="tview"><summary>Show as table</summary><table class="t"><tr><th>Unit</th><th>Day</th><th>Activity</th><th>Time</th><th>Detail</th></tr>'
       + tableRows.map(function (r) { return r[2]; }).join("") + "</table></details>";
+  }
+
+  // "Damac Lagoons 21, Damac 4, Damac Hills 1": units per development, largest first.
+  function devCount(cs) {
+    var n = {};
+    cs.forEach(function (c) { var d = (c.u.stage && c.u.stage.development) || "Other"; n[d] = (n[d] || 0) + 1; });
+    return Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); })
+      .map(function (d) { return d + " " + n[d]; }).join(", ");
   }
 
   function renderStrip(el, cs) {
@@ -308,12 +494,14 @@
     var mat = cs.reduce(function (a, c) { return a + c.matCount; }, 0);
     var del = cs.reduce(function (a, c) { return a + c.deleted; }, 0);
     var ed = cs.reduce(function (a, c) { return a + c.edited; }, 0);
+    var snags = cs.reduce(function (a, c) { return a + c.snags.total; }, 0);
     var tiles = [
-      ["Units", cs.length, cs.map(function (c) { return c.u.name; }).join(", ")],
+      ["Units", cs.length, devCount(cs)],
       ["Labour time", fmtDur(total), "timer, change log and captures entered"],
-      ["AI material snags", mat, "published by AI on QA/QC"],
-      ["Deleted", pct(del, mat), del + " of " + mat],
-      ["Edited", pct(ed, mat), ed + " of " + mat + " (priority, type, details, description)"]
+      ["Snags", snags.toLocaleString("en-GB"), "on QA/QC now, as the unit dashboards count them"],
+      ["AI material snags", mat.toLocaleString("en-GB"), "published by AI on QA/QC"],
+      ["Deleted", pct(del, mat), del.toLocaleString("en-GB") + " of " + mat.toLocaleString("en-GB")],
+      ["Edited", pct(ed, mat), ed.toLocaleString("en-GB") + " of " + mat.toLocaleString("en-GB") + " (priority, type, details, description)"]
     ];
     el.innerHTML = tiles.map(function (t) {
       return '<div><span class="k">' + t[0] + '</span><span class="v">' + esc(t[1]) + '</span><span class="s">' + esc(t[2]) + "</span></div>";
@@ -326,6 +514,7 @@
     var el;
     if ((el = $("p3-strip"))) renderStrip(el, cs);
     if ((el = $("p3-labour"))) renderLabour(el, cs);
+    if ((el = $("p3-snags"))) renderSnags(el, cs);
     if ((el = $("p3-deleted"))) renderShare(el, cs, function (c) { return c.deleted; }, "Deleted", "Not deleted", "del",
       function (c) { return c.u.name + "\nDeleted: " + c.deleted + " of " + c.matCount + " (" + pct(c.deleted, c.matCount) + ")"; });
     if ((el = $("p3-edited"))) renderShare(el, cs, function (c) { return c.edited; }, "Edited", "Not edited", "chg",

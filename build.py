@@ -18,7 +18,6 @@ import build_review
 import build_review_timelines
 import build_time_motion
 import build_part3
-import build_stages
 import build_walkthrough
 import theme
 from theme import GENERATED, esc
@@ -748,7 +747,6 @@ def main():
     build_performance_review.main()
     build_walkthrough.main()
     build_part3.main()
-    build_stages.main()
 
 
 if __name__ == "__main__":

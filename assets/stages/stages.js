@@ -1,6 +1,8 @@
-/* Workflow stages: draws data/workflow-stages.json, written by tools/part3/part3.py (stages).
-   Shared by the Workflow stages tab (assets/stages/page.js) and the Part 3 generator's preview.
-   WSStages.render(rec, root) fills root and returns {units, read_at}. */
+/* Workflow stages: where each unit is in QA/QC's workflow, drawn from the stage that
+   tools/part3/part3.py keeps in each unit's record. Shared by the Pilot time and motion -
+   latest tab (assets/part3/page.js) and the Part 3 generator's preview.
+   WSStages.fromUnits(data) builds the record {workflow, steps, units, read_at};
+   WSStages.render(rec, root) fills root and returns {units, read_at, read_label}. */
 (function () {
   "use strict";
 
@@ -63,7 +65,6 @@
     var i = rec.workflow.findIndex(function (s) { return s.id === u.stage; });
     return i < 0 ? 1 : i;
   }
-  function stage1(rec) { return rec.workflow.findIndex(function (s) { return s.id === "1"; }); }
 
   function gateText(g) {
     var hp = g.hp_total ? "high priority " + g.hp_fixed + " of " + g.hp_total + " fixed (all needed)" : "no high-priority snags";
@@ -118,46 +119,6 @@
     }).join("") + '</ol>';
   }
 
-  /* ---------- Stage 1, step by step ---------- */
-
-  function stepChart(rec) {
-    var ones = rec.units.filter(function (u) { return u.stage === "1"; });
-    var s1 = stage1(rec);
-    var later = rec.units.filter(function (u) { return stageIndex(rec, u) > s1; }).length;
-    var rows = rec.steps.map(function (step, j) {
-      var here = ones.filter(function (u) { return currentStep(u) === j; });
-      return {
-        name: step.name, n: j + 1, fixed: step.fixed,
-        open: here.filter(function (u) { return u.steps[j] !== "awaiting_gate"; }),
-        wait: here.filter(function (u) { return u.steps[j] === "awaiting_gate"; }),
-        done: ones.filter(function (u) { return u.steps[j] === "done"; }).length + later
-      };
-    });
-    rows.push({ name: "All steps done", n: "✓", open: ones.filter(function (u) { return currentStep(u) < 0; }), wait: [], ready: true,
-      done: null });
-    var max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r.open.length + r.wait.length; })));
-    var names = function (us) { return us.map(function (u) { return u.name; }).join(", "); };
-    var seg = function (cls, us, what, row) {
-      if (!us.length) return "";
-      return '<span class="ws-seg ' + cls + '" style="flex:' + us.length + ' 1 0"'
-        + focusTip(row.name + ": " + plural(us.length, "unit") + " " + what + "\n" + names(us)) + '></span>';
-    };
-    var body = rows.map(function (r) {
-      var n = r.open.length + r.wait.length;
-      return '<div class="ws-row">'
-        + '<span class="ws-l"><span class="ws-n">' + r.n + '</span>' + esc(r.name)
-        + (r.fixed ? '<span class="ws-gate">' + r.fixed + '% fixed and all high priority</span>' : "") + '</span>'
-        + '<span class="ws-bar-t"><span class="ws-bar" style="width:calc((100% - 44px) * ' + (n / max).toFixed(4) + ')">'
-        + seg(r.ready ? "s-ready" : "s-open", r.open, r.ready ? "ready for Stage 2" : "with this step open", r)
-        + seg("s-wait", r.wait, "waiting for fixes", r)
-        + '</span><span class="ws-end">' + (n ? n : '<span class="ws-zero">0</span>') + '</span></span>'
-        + '<span class="ws-done">' + (r.done == null ? "" : r.done + " of " + rec.units.length) + '</span></div>';
-    }).join("");
-    return '<div class="ws-chart">'
-      + '<div class="ws-row ws-hd"><span>Step</span><span>Units at this step</span><span class="ws-done">Done by</span></div>'
-      + body + '</div>';
-  }
-
   /* ---------- units ---------- */
 
   function track(rec, u) {
@@ -179,7 +140,7 @@
   }
 
   function axis(rec) {
-    return '<span class="trk axis" aria-hidden="true">' + rec.workflow.map(function (s) {
+    return '<span class="trk ws-axis" aria-hidden="true">' + rec.workflow.map(function (s) {
       return '<span class="grp' + (s.id === "1" ? " g1" : "") + '"><span class="ax">' + esc(s.id === "1" ? "Stage 1 steps" : s.id === "dlp" ? "DLP" : s.id) + '</span></span>';
     }).join("") + '</span>';
   }
@@ -227,20 +188,23 @@
 
   function render(rec, root) {
     setupTip();
-    var ones = rec.units.filter(function (u) { return u.stage === "1"; }).length;
     root.innerHTML = pipeline(rec)
-      + '<section class="card" aria-labelledby="ws-h-steps"><div class="card-head"><h2 id="ws-h-steps">Stage 1 &ndash; Snagging &amp; De-Snag, step by step</h2>'
-      + '<p class="card-sub">The step each of the ' + plural(ones, "unit") + ' in Stage 1 has reached: its first step not yet ticked on QA/QC. '
-      + 'A step opens once the steps before it are done; the two rectification steps also wait for the fix target on the latest capture. '
-      + 'Hover a bar for the units.</p></div>'
-      + '<p class="legend"><span><span class="sw s-open"></span>Step open</span><span><span class="sw s-wait"></span>Waiting for fixes</span>'
-      + '<span><span class="sw s-ready"></span>Ready for Stage 2</span></p>'
-      + stepChart(rec) + '</section>'
-      + '<section class="card" aria-labelledby="ws-h-units"><div class="card-head"><h2 id="ws-h-units">Units</h2>'
-      + '<p class="card-sub">Each unit&rsquo;s place in the workflow: Stage 0, the seven Stage 1 steps, then Stages 2 to 4 and the defects liability period. '
-      + 'Hover a mark for the step; the unit opens its QA/QC dashboard.</p></div>'
-      + legend() + units(rec) + '</section>';
+      + '<h3 class="ws-h">Units</h3>'
+      + '<p class="card-sub ws-sub-h">Each unit&rsquo;s place in the workflow: Stage 0, the seven Stage 1 steps, then Stages 2 to 4 and the defects liability period. '
+      + 'Hover a mark for the step; the unit opens its QA/QC dashboard.</p>'
+      + legend() + units(rec);
     return { units: rec.units.length, read_at: rec.read_at, read_label: readLabel(rec.read_at) };
+  }
+
+  /* The record to draw from the tab's data: each unit carries its own stage. */
+  function fromUnits(data, units) {
+    var list = (units || data.units || []).filter(function (u) { return u.stage; });
+    var read = list.map(function (u) { return u.stage.read_at || u.fetched_at || ""; }).sort();
+    return {
+      workflow: data.workflow, steps: data.steps,
+      read_at: read.length ? read[read.length - 1] : null, oldest: read.length ? read[0] : null,
+      units: list.map(function (u) { return Object.assign({ id: u.id, name: u.name, project: u.project }, u.stage); })
+    };
   }
 
   function focus(rec, hash) {
@@ -253,5 +217,5 @@
     if (el) { el.classList.add("hl"); el.scrollIntoView({ block: "center" }); }
   }
 
-  window.WSStages = { render: render, focus: focus, readLabel: readLabel, describe: describe, currentStep: currentStep };
+  window.WSStages = { render: render, fromUnits: fromUnits, focus: focus, readLabel: readLabel, describe: describe, currentStep: currentStep };
 })();

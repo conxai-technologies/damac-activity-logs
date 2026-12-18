@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>DAMAC snagging pilot &mdash; Pilot time and motion, Part 3</title>
-<meta name="description" content="Labour time by task, AI material snags deleted and edited, and a timeline for each unit, from QA/QC.">
+<title>DAMAC snagging pilot &mdash; Pilot time and motion, latest</title>
+<meta name="description" content="Labour time by task, the number of snags, AI material snags deleted and edited, a timeline and the workflow stage of each unit, from QA/QC.">
 <style>
 
 :root{
@@ -99,7 +99,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   body{background:#fff} .tabs{display:none} .card{break-inside:avoid}
 }
 
-/* Pilot time and motion – Part 3: chart styles, shared by the tab and the generator.
+/* Pilot time and motion – latest: chart styles, shared by the tab and the generator.
    Task hues: the time and motion pages' people (manual, MEP, capture, review) plus
    contractor uploads and desnagging. The six hues pass the dataviz validator on
    adjacent pairs (worst CVD ΔE 10.3, normal vision 18.0); "other" is the neutral fold
@@ -116,18 +116,21 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 .pt-sw.ring{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--c)}
 
 .chart{margin-top:4px}
-.row{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:center;padding:7px 0}
+.row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:center;padding:5px 0}
 .row-l{min-width:0}
 .row-l a{color:var(--ink);font-weight:620;text-decoration:none;font-size:13.5px}
 .row-l a:hover{text-decoration:underline}
-.row-sub{display:block;font-size:11.8px;color:var(--muted);line-height:1.4;margin-top:1px}
 .row-t{min-width:0}
-.track{position:relative;height:20px;margin-right:64px}
+.track{position:relative;height:20px;margin-right:var(--end,64px)}
 .bar{position:absolute;left:0;top:0;bottom:0;display:flex;gap:2px;min-width:2px}
 .seg{display:block;height:100%;min-width:3px;background:var(--c)}
 .seg:last-child{border-radius:0 4px 4px 0}
 .seg:hover,.seg:focus-visible{filter:brightness(.9)}
-.end{position:absolute;top:50%;transform:translateY(-50%);padding-left:8px;white-space:nowrap;font-size:12.5px;font-weight:600}
+.end{position:absolute;top:50%;transform:translateY(-50%);padding-left:8px;white-space:nowrap;font-size:12.5px;display:flex;align-items:center}
+.end b{font-weight:600}
+.end-n{font-size:11.8px;color:var(--muted);margin-left:6px}
+.flag{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;margin-left:6px;font-size:10.5px;font-weight:700;
+  line-height:1;color:#7a4f00;background:#fff3d6;border:1px solid #e3c27e;cursor:default}
 .row-axis{padding:2px 0 0}
 .track-axis{height:auto}
 .axis{position:relative;height:24px;border-top:1px solid var(--line)}
@@ -136,11 +139,12 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 .tick b{font-weight:500}
 
 /* timeline: one line per unit */
-.tl .row{padding:4px 0}
-.tl .track-axis{margin-right:0}
+.tl .row{padding:2px 0}
+.tl .track-axis{margin-right:var(--end,0)}
 .tl-row{scroll-margin-top:16px;border-radius:6px}
 .tl-row.hl{background:linear-gradient(90deg,rgba(207,123,38,.10),transparent 70%)}
-.tl-track{position:relative;height:22px}
+.tl-track{position:relative;height:22px;margin-right:var(--end,0)}
+.tl-end{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.8px;color:var(--muted)}
 .tl-track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line2)}
 .tl-line{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--line);border-radius:1px;min-width:2px}
 .pt{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);
@@ -150,6 +154,22 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 .pt.pt-2{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--c),0 0 0 2px var(--surface)}
 .pt:hover,.pt:focus-visible{filter:brightness(.88);z-index:2}
 .tl .tick{font-size:10.8px}
+
+/* number of snags: the breakdown switch */
+.seg-ctl{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px;background:var(--panel)}
+.seg-btn{font:inherit;font-size:12.6px;font-weight:600;color:var(--ink2);background:transparent;border:0;padding:6px 14px;cursor:pointer}
+.seg-btn+.seg-btn{border-left:1px solid var(--line)}
+.seg-btn:hover{color:var(--ink);background:rgba(0,0,0,.03)}
+.seg-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg-btn:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.t-scroll{overflow-x:auto}
+.t-scroll table.t td,.t-scroll table.t th{white-space:nowrap}
+
+/* the sections of the tab */
+.jump{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.6px;margin:-12px 0 22px;color:var(--muted)}
+.jump a{color:var(--ink2);font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+.jump a:hover{color:var(--ink);border-bottom-color:var(--ink2)}
+.card{scroll-margin-top:14px}
 
 .tview{margin-top:12px;font-size:12.6px}
 .tview summary{cursor:pointer;color:var(--ink2);font-weight:600;font-size:12.4px}
@@ -165,10 +185,77 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
 
 @media (max-width:720px){
   .row{grid-template-columns:minmax(0,1fr);gap:6px}
+  .track{margin-right:var(--end-s,64px)}
+  .end-n{display:none}
   .row-axis .row-l{display:none}
   .tl .row{grid-template-columns:110px minmax(0,1fr);gap:8px}
   .tl .row-axis .row-l{display:block}
-  .tl .row-sub{display:none}
+}
+
+
+/* Workflow stages: styles shared by the Pilot time and motion - latest tab and the Part 3 generator's preview.
+   States: done and ready in the neutral ink, open #1b6fc4, waiting for fixes #a8720f (the pair passes
+   the dataviz validator: CVD ΔE 25, normal 27.9, both 3:1 on white); not open yet is an outline.
+   Every state is also written out in the Now column and in each mark's tooltip. */
+.s-done{--c:#4d545c} .s-available,.s-current{--c:#1b6fc4} .s-awaiting_gate{--c:#a8720f}
+.s-locked{--c:transparent}
+
+/* the workflow, as on QA/QC's overview */
+.ws-h,.card h3.ws-h{font-size:14.5px;margin:26px 0 0;font-weight:670}
+.ws-sub-h{margin:3px 0 12px}
+.wf{list-style:none;margin:0 0 4px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wf-s{background:var(--surface);padding:13px 15px 14px;position:relative;color:var(--muted);display:flex;flex-direction:column}
+.wf-s.has{color:var(--ink)}
+.wf-s.has::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:#1b6fc4}
+.wf-k{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:650;color:var(--muted);line-height:1.35}
+.wf-n{display:block;font-size:13.5px;font-weight:650;margin-top:3px;line-height:1.3}
+.wf-v{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:auto;padding-top:6px}
+.wf-v small{font-size:12px;font-weight:600;letter-spacing:0;color:var(--ink2)}
+.wf-s:not(.has) .wf-v,.wf-s:not(.has) .wf-v small{color:var(--muted);font-weight:600}
+
+/* legends */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink2);margin:0 0 12px}
+
+/* units */
+.ws-legend{margin-bottom:6px}
+.ws-legend>span{display:inline-flex;align-items:center;gap:6px}
+.ws-dev{margin-top:18px}
+.ws-dev h3{font-size:14px;margin:0 0 4px;font-weight:670}
+.ws-dev h3 span{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+.ws-scroll{overflow-x:auto}
+.ws-t{border-collapse:collapse;width:100%;font-size:12.8px}
+.ws-t th,.ws-t td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line2);vertical-align:middle}
+.ws-t thead th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650;padding-bottom:5px;
+  vertical-align:bottom}
+.ws-t tbody th{font-weight:620;white-space:nowrap;width:1%}
+.ws-t tbody th a{color:var(--ink);text-decoration:none}
+.ws-t tbody th a:hover{text-decoration:underline}
+.ws-t td:nth-child(2){width:1%;white-space:nowrap}
+.ws-t tr.hl{background:#fff7e0}
+.ws-sub{display:block;font-size:11.6px;color:var(--muted);font-weight:500;line-height:1.4;margin-top:1px;white-space:normal}
+.ws-now{font-weight:600;color:var(--ink)}
+.ws-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:var(--ink2);margin-left:6px;
+  padding:0 7px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:nowrap;vertical-align:1px}
+.ws-tag i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+
+.trk{display:inline-flex;gap:8px;align-items:center}
+.grp{display:inline-flex;gap:3px}
+.pip{display:inline-block;width:12px;height:14px;border-radius:3px;background:var(--c);box-sizing:border-box}
+.pip.wide{width:26px}
+.pip.s-locked{background:var(--surface);border:1.5px solid #c3c8cc}
+.pip[data-wtip]:hover{filter:brightness(.85)}
+.ws-axis .grp{justify-content:center;min-width:26px}
+.ws-axis .g1{min-width:102px}
+.ax{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:650;white-space:nowrap}
+
+.wtip{position:fixed;z-index:50;max-width:340px;background:var(--ink);color:#fff;font-size:12px;line-height:1.5;
+  padding:8px 10px;border-radius:7px;pointer-events:none;white-space:normal}
+.wtip b{font-weight:650}
+[data-wtip]:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
+
+@media (max-width:860px){
+  .wf{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 
@@ -189,12 +276,12 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
   <div class="top-inner">
     <div>
       <p class="eyebrow">DAMAC &times; CONXAI snagging pilot</p>
-      <h1>Pilot time and motion &ndash; Part 3</h1>
-      <p class="subline">Labour time by task, the review of AI material snags and the dates of each activity, unit by unit, from QA/QC&rsquo;s timer, change log and snag list, with the Matterport captures as entered.</p>
+      <h1>Pilot time and motion &ndash; latest</h1>
+      <p class="subline">Labour time by task, the number of snags, the review of AI material snags, the dates of each activity and the workflow stage, unit by unit, from QA/QC&rsquo;s timer, change log and snag list, with the Matterport captures as entered.</p>
     </div>
-    <div class="provenance">Source <b>QA/QC timer, change log and snag list</b><br>Units <b id="unit-count">&ndash;</b> &middot; Read <b id="read-at">&ndash;</b><br>Generated <b>17 Dec 2026</b></div>
+    <div class="provenance">Source <b>QA/QC timer, change log, snag list and stages</b><br>Units <b id="unit-count">&ndash;</b> &middot; Read <b id="read-at">&ndash;</b><br>Generated <b>18 Dec 2026</b></div>
   </div>
-  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Review Stats</a><a class="tab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="tab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="tab" href="time-motion-part3.html" aria-current="page">Pilot time and motion – Part 3</a><a class="tab" href="workflow-stages.html">Workflow stages</a><a class="tab" href="performance-review.html">Performance review</a><a class="tab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="tab" href="review-stats.html">Archived Review Stats</a><a class="tab" href="activity-logs.html">Archived activities</a></nav>
+  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Review Stats</a><a class="tab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="tab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="tab" href="time-motion-part3.html" aria-current="page">Pilot time and motion – latest</a><a class="tab" href="performance-review.html">Performance review</a><a class="tab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="tab" href="review-stats.html">Archived Review Stats</a><a class="tab" href="activity-logs.html">Archived activities</a></nav>
 </header>
 
 <noscript><p class="card">This page is drawn in your browser and needs JavaScript.</p></noscript>
@@ -202,8 +289,12 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
 <p class="card" id="empty" hidden>No units yet.</p>
 
 <div class="strip needs-units" id="p3-strip"></div>
+<nav class="jump needs-units" aria-label="On this tab">
+  <a href="#labour">Labour time</a> <a href="#snags">Number of snags</a> <a href="#deleted">AI snags deleted</a>
+  <a href="#edited">AI snags edited</a> <a href="#timeline">Timeline</a> <a href="#workflow-stages">Workflow stages</a>
+</nav>
 
-<section class="card needs-units" aria-labelledby="h-labour">
+<section class="card needs-units" id="labour" aria-labelledby="h-labour">
   <div class="card-head">
     <h2 id="h-labour">Labour time by unit</h2>
     <p class="card-sub">Time spent on each unit, by task: manual and MEP snagging from the QA/QC timer, the
@@ -213,7 +304,17 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
   <div id="p3-labour"></div>
 </section>
 
-<section class="card needs-units" aria-labelledby="h-del">
+<section class="card needs-units" id="snags" aria-labelledby="h-snags">
+  <div class="card-head">
+    <h2 id="h-snags">Number of snags</h2>
+    <p class="card-sub">The snags on each unit&rsquo;s QA/QC snag list now, as its dashboard counts them: material snags on
+    the latest capture, deleted ones left out. Break them down by priority, by who added them (the AI or a person) or by
+    status; hover a segment for the count. The table shows every breakdown at once.</p>
+  </div>
+  <div id="p3-snags"></div>
+</section>
+
+<section class="card needs-units" id="deleted" aria-labelledby="h-del">
   <div class="card-head">
     <h2 id="h-del">AI material snags deleted</h2>
     <p class="card-sub">The unit&rsquo;s AI-generated material snags on QA/QC, and the share the review deleted.</p>
@@ -221,7 +322,7 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
   <div id="p3-deleted"></div>
 </section>
 
-<section class="card needs-units" aria-labelledby="h-ed">
+<section class="card needs-units" id="edited" aria-labelledby="h-ed">
   <div class="card-head">
     <h2 id="h-ed">AI material snags edited</h2>
     <p class="card-sub">The share of the unit&rsquo;s AI material snags whose priority, type, details or description a
@@ -230,7 +331,7 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
   <div id="p3-edited"></div>
 </section>
 
-<section class="card needs-units" aria-labelledby="h-tl">
+<section class="card needs-units" id="timeline" aria-labelledby="h-tl">
   <div class="card-head">
     <h2 id="h-tl">Timeline by unit</h2>
     <p class="card-sub">One line per unit, a point for each activity on each day it took place, on the unit&rsquo;s own
@@ -239,43 +340,26 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
   <div id="p3-timeline"></div>
 </section>
 
-<section class="notes">
-  <h2>How the figures are worked out</h2>
-  <ul>
-    <li><b>Manual and MEP snagging</b>, and any other timed work: the QA/QC timer, from each session&rsquo;s start to its end.
-      A session longer than 12 hours was not stopped: it is left out, and the unit&rsquo;s row says so.</li>
-    <li><b>Matterport capture</b>: up to two captures per unit, each with its time and date, entered when the unit is
-      published, as QA/QC does not record them. Without an entry, any capture sessions on the timer are used.</li>
-    <li><b>Change-log timings</b> (QA review, contractor photo uploads, QA desnagging): each person&rsquo;s actions in time
-      order, split wherever the gap to their previous action is over 10 minutes (1.5 hours for photo uploads, as each
-      follows work on site). Each connected section runs from the timestamp of its first action to that of its last,
-      so a lone action adds no time. Actions inside the same person&rsquo;s timer session are left out, as the timer
-      already counts that time.</li>
-    <li><b>QA review of AI snags</b>: people&rsquo;s actions on AI snags (deleting, editing, re-prioritising, switching
-      material, moving the box), outside their own upload and desnagging sections.</li>
-    <li><b>Contractor photo uploads</b>: &ldquo;Submit a fix for review&rdquo; entries (snag.submit_fix), on any snag.
-      <b>QA desnagging</b>: a person accepting or rejecting a fix (snag.review_fix), not the AI&rsquo;s first check.</li>
-    <li><b>AI material snags</b>: snags on the QA/QC snag list created by the AI (no creator) and not tagged
-      non-material, deleted ones included.</li>
-    <li><b>Edited</b>: an AI material snag a person changed the priority, type (type, trade or category), details or
-      description of at least once. Moving a snag&rsquo;s box is not counted: QA/QC logs a box move alongside most
-      deletions and edits.</li>
-    <li><b>Timeline</b>: AI snags published is when the AI snags were created on QA/QC; manual snagging also marks the
-      days manual snags were uploaded; a hollow point is the second Matterport capture.</li>
-    <li>Units are added with the Part 3 generator, which publishes the data as a pull request. The data keeps snag ids
-      cut to 8 characters and people as initials: no names, emails, descriptions or photos.</li>
-  </ul>
+<section class="card needs-units" id="workflow-stages" aria-labelledby="h-ws">
+  <div class="card-head">
+    <h2 id="h-ws">Workflow stages</h2>
+    <p class="card-sub">Where each unit on this tab is in the QA/QC workflow shown at the top of QA/QC&rsquo;s overview,
+    and how far it has gone through Stage 1, Snagging &amp; De-Snag, as its unit dashboard shows it. Read
+    <b id="ws-read">&ndash;</b>.</p>
+  </div>
+  <div id="p3-stages"></div>
 </section>
 
 <p class="foot">
   <span class="mono">data/time-motion-part3.json</span> &middot; drawn by
-  <span class="mono">assets/part3/</span> &middot; page by
-  <span class="mono">build_part3.py</span> &middot; 17 Dec 2026.
+  <span class="mono">assets/part3/</span> and <span class="mono">assets/stages/</span> &middot; page by
+  <span class="mono">build_part3.py</span> &middot; 18 Dec 2026.
 </p>
 
 </div>
 <script src="assets/part3/metrics.js" defer></script>
 <script src="assets/part3/charts.js" defer></script>
+<script src="assets/stages/stages.js" defer></script>
 <script src="assets/part3/page.js" defer></script>
 </body>
 </html>

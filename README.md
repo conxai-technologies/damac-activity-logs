@@ -1,6 +1,6 @@
 # DAMAC snagging pilot
 
-Nine tabs, one masthead. Each page is a real file with its own URL, so any of
+Eight tabs, one masthead. Each page is a real file with its own URL, so any of
 them can be linked to on its own.
 
 **https://conxai-technologies.github.io/damac-activity-logs/**
@@ -10,8 +10,7 @@ them can be linked to on its own.
 | Review Stats (default) | `index.html` | `data/review-timelines.json` via `build_review_timelines.py` |
 | Pilot time and motion Lagoons – Ibiza | `time-motion-ibiza.html` | `data/qaqc-time-motion.xlsx` via `build_time_motion.py` |
 | Pilot time and motion Hills – Gems | `time-motion-gems.html` | the same workbook, same script |
-| Pilot time and motion – Part 3 | `time-motion-part3.html` | `data/time-motion-part3.json`, written by the Part 3 generator (`tools/part3/`) and drawn in the browser by `assets/part3/`; frame by `build_part3.py` |
-| Workflow stages | `workflow-stages.html` | `data/workflow-stages.json`, written by the Part 3 generator and drawn in the browser by `assets/stages/`; frame by `build_stages.py` |
+| Pilot time and motion – latest | `time-motion-part3.html` | `data/time-motion-part3.json`, written by the Part 3 generator (`tools/part3/`) and drawn in the browser by `assets/part3/` and `assets/stages/`; frame by `build_part3.py` |
 | Performance review | `performance-review.html`, and `performance-review-t240.html` etc. per unit | `data/performance-review.json` and `assets/performance-review/` via `build_performance_review.py` |
 | Workflow Walkthrough | `workflow-walkthrough.html` | `assets/walkthrough/` via `build_walkthrough.py` |
 | Archived Review Stats | `review-stats.html` | `data/review-stats.json` via `build_review.py` |
@@ -22,7 +21,7 @@ Deep links: `…/time-motion-ibiza.html#Ibiza-T241` on Lagoons – Ibiza,
 the archived review stats. The site root used to be Lagoons – Ibiza time and
 motion, and before that the archived activity log, so `index.html` forwards any
 hash to wherever it lives now: a time and motion unit (`…/#Ibiza-T241`) to its
-time and motion page, a unit on Pilot time and motion – Part 3 (`…/#Golf%20Gate%202`, the
+time and motion page, a unit on Pilot time and motion – latest (`…/#Golf%20Gate%202`, the
 link QA/QC's own *User activity* menu item opens) to that page, anything else
 (`…/#BL515`) to `activity-logs.html`.
 
@@ -224,22 +223,24 @@ into `assets/review/`. That deck's own tables disagree with the report on three
 fields — Description, Location and Photo — and the report's figures are the
 ones the page shows.
 
-## Pilot time and motion – Part 3
+## Pilot time and motion – latest
 
-Charts only: GitHub Pages cannot fetch or save anything, so units are added
+(Called Part 3 until 18 Dec 2026, hence the file names.) Charts only: GitHub Pages cannot fetch or save anything, so units are added
 with the **Part 3 generator**, a Claude desktop app, and arrive here by pull
 request. One record per QA/QC project (unit) in `data/time-motion-part3.json`,
 read from the timer (*Activity statistics*, `GET /api/mw/user-activity`), the
 change log (`GET /api/var/qaqc/projects/<id>/activity-log`, with `from` and
 `to` set to the last year: without them it answers the last 30 days only) and
 the snag list (`…/use-cases/<id>/issues`, or `…/captures/<n>/issues` for a
-later capture), plus up to two Matterport captures (time and date) entered in
-the generator. The page is drawn in the browser from that file, so a merged data
+later capture) and the project's workflow stage, plus up to two Matterport
+captures (time and date) entered in the generator. The page is drawn in the browser from that file, so a merged data
 pull request shows up without rebuilding; `build_part3.py` renders the frame.
 
 - **Labour time by unit** — manual and MEP snagging from the timer (a session
   over 12 hours was not stopped: it is left out and flagged); Matterport
-  captures as entered; QA review of AI snags, contractor photo uploads
+  captures as entered (the Ibiza units' from the Lagoons – Ibiza workbook, T242's
+  being the one logged on T244's tab, all dated 10 Oct 2026 by the pilot team);
+  QA review of AI snags, contractor photo uploads
   (`snag.submit_fix`) and QA desnagging (`snag.review_fix` by a person) from the
   change log. Change-log timings follow the mean-gap method's limits (actions
   more than 10 minutes apart, or 1.5 hours for uploads, are not connected), but
@@ -247,6 +248,14 @@ pull request shows up without rebuilding; `build_part3.py` renders the frame.
   action's timestamp to its last's, so a lone action adds no time. Actions
   inside the same person's timer session are left out, and so are review
   actions inside their own upload or desnagging sections.
+- **Number of snags** — the latest capture's snags that are not deleted and not
+  tagged non-material, which is the unit dashboard's *Total Snags*, broken down
+  by priority (`severity`), by who added them (the AI, or the initials of the
+  person in `created_by`, a QA/QC user id looked up in the team list
+  `GET /api/mw/user-management/members` and the change log; one QA/QC can no
+  longer name shows as not named, and keeps the initials it was published with)
+  and by status. Statuses QA/QC rarely uses share one grey in the chart; the
+  table lists them one by one.
 - **AI material snags deleted** and **edited** — AI snags have no creator;
   material leaves out those tagged non-material; deleted ones are included.
   Edited means a person changed the priority, type (type, trade or category),
@@ -255,6 +264,14 @@ pull request shows up without rebuilding; `build_part3.py` renders the frame.
   *Changed*, which leaves out priority and trade.
 - **Timeline by unit** — one line per unit, a point per activity and day, on
   the unit's own clock; a hollow point is the second capture.
+
+Each unit is one line in every chart: a bar ends in its figure and a muted count
+(manual snags after the labour time, *n of total* after a share, the capture
+after a snag count when it is not the first; the timeline gives the days from
+first to last activity). A `!` after a labour bar marks a unit with something
+left out or missing, and says what on hover; the tables list the same.
+- **Workflow stages** — where each unit on the tab is in QA/QC's workflow; see
+  below.
 
 The data keeps snag ids cut to 8 characters and people as initials; no emails,
 descriptions, notes, IPs or photos.
@@ -280,12 +297,12 @@ pages in Claude cannot reach other sites, so it is installed as a desktop app
    commits `data/time-motion-part3.json` on top of `main` to the rolling branch
    `part3-data` (force-pushed, carrying any units published but not merged
    yet), using this Mac's own git login. `main` needs a reviewed pull request,
-   so the app links to it; once approved and merged the tab updates. Until this
-   tab itself is on `main`, the data goes onto its branch, `time-motion-part3`.
+   so the app links to it; once approved and merged the tab updates.
 
-The same app reads the **workflow stages** (*Read stages*, beside the unit
-form) and publishes them with, or without, a unit: one commit carries
-whichever of the two data files changed.
+Reading a unit reads its workflow stage too. *Read stages again*, beside the
+unit form, reads the stage of every unit on the tab without the rest, and
+publishes it with, or without, a unit: each unit keeps the newer of its two
+readings.
 
 **Without the Claude app.** If Claude cannot be given access to the Mac, the
 same page runs from this repository: double-click
@@ -305,28 +322,26 @@ into the page, so other sites open in the browser cannot use it. It can only
 run the script's own commands and read or write its own files.
 
 `part3.py` also runs from a terminal (`python3 tools/part3/part3.py --help`):
-`stages --out F` reads the workflow stages, `publish --unit F --stages F`
-publishes either or both, and `publish --dry-run` makes the commit without
+`stages --out F` reads the workflow stages of the units on the tab again,
+`publish --unit F --stages F` publishes either or both, and `publish --dry-run` makes the commit without
 pushing it. After changing the
 generator or the chart code, rebuild and republish the artifact.
 
-## Workflow stages
+### Workflow stages
 
-Where each DAMAC unit is in the workflow QA/QC shows at the top of its overview
+Where each unit on the tab is in the workflow QA/QC shows at the top of its overview
 (Stage 0 Pre-Inspection, Stage 1 Snagging & De-Snag, Stage 2 Pre-Viewing Prep,
 Stage 3 Customer Viewing, Stage 4 Key Handover, DLP), and how far it has gone
-through Stage 1's seven steps. Charts only, like Part 3: `data/workflow-stages.json`
-comes from the Part 3 generator (*Read stages*, then *Publish*) and arrives by
-pull request; `assets/stages/` draws it, and the generator's preview uses the
-same code.
+through Stage 1's seven steps. Each unit's record holds its `stage`, read with
+the unit or again with *Read stages again*; `assets/stages/` draws them, and the
+generator's preview uses the same code. (It was a tab of its own, every DAMAC
+unit, until 18 Dec 2026; `workflow-stages.html` now forwards here.)
 
 The generator reads it the way QA/QC's own pages do, from:
 
-- **Units** — the projects of the `damac` organisation
-  (`GET /api/mw/organisations/me`), from `GET /api/customer/projects`, less
-  test, demo and sandbox projects (QA/QC's overview counts them, so a
-  development can show one unit more there). Development and cluster come from
-  the project's metadata, else from its name, as on the overview.
+- **Units** — the units on the tab, grouped by development; development and
+  cluster come from the project's metadata (`GET /api/customer/projects`),
+  else from its name, as on QA/QC's overview.
 - **Stage** — the project's `settings.metadata.unit_stage` (`0`–`4` or
   `dlp`), set by *Move to Stage N* on the unit's dashboard. Unset means
   Stage 1, as QA/QC shows it.
@@ -342,15 +357,14 @@ The generator reads it the way QA/QC's own pages do, from:
   rectification and auto desnagging as done.
 
 Checked against QA/QC's own unit dashboards on 17 Dec 2026 (T245, T241, 803:
-the same step states, percentages and high-priority counts). The data holds
-unit names, stages, step states and snag counts only. Deep link:
-`…/workflow-stages.html#T245` highlights a unit.
+the same step states, percentages and high-priority counts), and again on 18 Dec.
+Deep link: `…/time-motion-part3.html#w-T245` highlights a unit's row.
 
 ## Rebuilding
 
 Every page is generated. `build.py` builds archived activities and then calls
 `build_review.py`, `build_time_motion.py`, `build_review_timelines.py` and
-`build_performance_review.py`, `build_walkthrough.py`, `build_part3.py` and `build_stages.py`, so one command refreshes the site. Time and motion reads the workbook directly (cell fills included), which
+`build_performance_review.py`, `build_walkthrough.py` and `build_part3.py`, so one command refreshes the site. Time and motion reads the workbook directly (cell fills included), which
 needs `openpyxl`:
 
 ```sh

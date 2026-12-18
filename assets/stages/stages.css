@@ -1,12 +1,14 @@
-/* Workflow stages: styles shared by the tab and the Part 3 generator's preview.
+/* Workflow stages: styles shared by the Pilot time and motion - latest tab and the Part 3 generator's preview.
    States: done and ready in the neutral ink, open #1b6fc4, waiting for fixes #a8720f (the pair passes
    the dataviz validator: CVD ΔE 25, normal 27.9, both 3:1 on white); not open yet is an outline.
    Every state is also written out in the Now column and in each mark's tooltip. */
-.s-done,.s-ready{--c:#4d545c} .s-available,.s-open,.s-current{--c:#1b6fc4} .s-awaiting_gate,.s-wait{--c:#a8720f}
+.s-done{--c:#4d545c} .s-available,.s-current{--c:#1b6fc4} .s-awaiting_gate{--c:#a8720f}
 .s-locked{--c:transparent}
 
 /* the workflow, as on QA/QC's overview */
-.wf{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;
+.ws-h,.card h3.ws-h{font-size:14.5px;margin:26px 0 0;font-weight:670}
+.ws-sub-h{margin:3px 0 12px}
+.wf{list-style:none;margin:0 0 4px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;
   background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .wf-s{background:var(--surface);padding:13px 15px 14px;position:relative;color:var(--muted);display:flex;flex-direction:column}
 .wf-s.has{color:var(--ink)}
@@ -17,28 +19,8 @@
 .wf-v small{font-size:12px;font-weight:600;letter-spacing:0;color:var(--ink2)}
 .wf-s:not(.has) .wf-v,.wf-s:not(.has) .wf-v small{color:var(--muted);font-weight:600}
 
-/* Stage 1, step by step */
+/* legends */
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink2);margin:0 0 12px}
-.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-.ws-chart{font-size:13px}
-.ws-row{display:grid;grid-template-columns:250px minmax(0,1fr) 90px;gap:14px;align-items:center;padding:6px 0;
-  border-bottom:1px solid var(--line2)}
-.ws-row:last-child{border-bottom:0}
-.ws-hd{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650;padding:0 0 6px}
-.ws-l{font-weight:620;color:var(--ink);min-width:0}
-.ws-n{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:50%;border:1px solid var(--line);
-  font-size:10.5px;font-weight:700;color:var(--ink2);margin-right:8px;vertical-align:1px}
-.ws-gate{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin:1px 0 0 26px}
-.ws-bar-t{display:flex;align-items:center;gap:8px;min-width:0}
-.ws-bar{display:flex;gap:2px;flex:none;height:18px}
-.ws-seg{display:block;height:100%;min-width:4px;background:var(--c)}
-.ws-seg:last-child{border-radius:0 4px 4px 0}
-.ws-seg:hover,.ws-seg:focus-visible{filter:brightness(.9)}
-.ws-bar:empty{width:0}
-.ws-end{font-weight:650;font-size:12.5px;white-space:nowrap}
-.ws-zero{color:var(--muted);font-weight:500}
-.ws-done{font-size:12.5px;color:var(--ink2);text-align:right;white-space:nowrap}
-.ws-hd .ws-done{color:var(--muted)}
 
 /* units */
 .ws-legend{margin-bottom:6px}
@@ -68,8 +50,8 @@
 .pip.wide{width:26px}
 .pip.s-locked{background:var(--surface);border:1.5px solid #c3c8cc}
 .pip[data-wtip]:hover{filter:brightness(.85)}
-.axis .grp{justify-content:center;min-width:26px}
-.axis .g1{min-width:102px}
+.ws-axis .grp{justify-content:center;min-width:26px}
+.ws-axis .g1{min-width:102px}
 .ax{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:650;white-space:nowrap}
 
 .wtip{position:fixed;z-index:50;max-width:340px;background:var(--ink);color:#fff;font-size:12px;line-height:1.5;
@@ -79,7 +61,4 @@
 
 @media (max-width:860px){
   .wf{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .ws-row{grid-template-columns:minmax(0,1fr) 70px}
-  .ws-row .ws-bar-t{grid-column:1 / -1;grid-row:2}
-  .ws-hd{display:none}
 }

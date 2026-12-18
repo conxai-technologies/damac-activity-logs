@@ -1,7 +1,8 @@
-/* Pilot time and motion – Part 3: the numbers.
+/* Pilot time and motion – latest: the numbers.
 
-   Works out each unit's labour time by task, its AI material snags deleted and
-   edited, and the work behind its timeline, from the slim record that
+   Works out each unit's labour time by task, its snags by priority, creator and
+   status, its AI material snags deleted and edited, and the work behind its
+   timeline, from the slim record that
    tools/part3/part3.py reads from QA/QC. No DOM here: the charts page and the Part 3
    generator app share this file.
 
@@ -87,6 +88,22 @@
     return (windows[a.u] || []).some(function (w) { return a.t >= w.s && a.t <= w.f; });
   }
 
+  // The unit's snags as its QA/QC dashboard counts them (Total Snags): the latest
+  // capture's material snags, deleted ones left out.
+  function snagCounts(issues) {
+    var out = { total: 0, priority: {}, by: {}, status: {}, nonMaterial: 0, deleted: 0 };
+    issues.forEach(function (i) {
+      if (i.nm) { out.nonMaterial++; return; }
+      if (i.s === "deleted") { out.deleted++; return; }
+      out.total++;
+      var pr = i.pr || "", by = i.ai ? "AI" : (i.by || "Unknown"), st = i.s || "open";
+      out.priority[pr] = (out.priority[pr] || 0) + 1;
+      out.by[by] = (out.by[by] || 0) + 1;
+      out.status[st] = (out.status[st] || 0) + 1;
+    });
+    return out;
+  }
+
   function compute(u) {
     var issues = u.issues || [], events = u.events || [];
     var ai = {}, aiAll = [], material = [], isMat = {};
@@ -166,6 +183,7 @@
         aiChecks: events.filter(function (e) { return e.a && e.k === "review_fix"; }).length
       },
       manualSnags: issues.filter(function (i) { return !i.ai; }),
+      snags: snagCounts(issues),
       aiCount: aiAll.length, matCount: material.length,
       deleted: deleted, edited: editedIds.length, byField: byField, editedDeleted: editedDeleted,
       published: aiAll.length ? aiAll.reduce(function (m, i) { return i.c < m ? i.c : m; }, aiAll[0].c) : null
@@ -175,6 +193,6 @@
   root.P3 = {
     GAP: GAP, MAX_TIMER: MAX_TIMER, TASKS: TASKS, TASK: TASK, TIMER_EVENTS: TIMER_EVENTS, TIMER_TASK: TIMER_TASK,
     EDIT_FIELDS: EDIT_FIELDS, FIELDS: FIELDS, ACCEPTED: ACCEPTED,
-    captures: captures, sections: sections, compute: compute
+    captures: captures, sections: sections, snagCounts: snagCounts, compute: compute
   };
 })(typeof window !== "undefined" ? window : this);
