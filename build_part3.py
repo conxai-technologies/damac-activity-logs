@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Render the Pilot time and motion - Part 3 tab (time-motion-part3.html) and the
+"""Render the Pilot time and motion - latest tab (time-motion-part3.html) and the
 Part 3 generator app (tools/part3/dist/part3-generator.html).
 
 The tab only shows charts: assets/part3/page.js reads data/time-motion-part3.json
-and draws it with assets/part3/{metrics,charts}.js. GitHub Pages cannot fetch or
+and draws it with assets/part3/{metrics,charts}.js and, for the workflow stages,
+assets/stages/stages.js. GitHub Pages cannot fetch or
 save anything, so new units come from the Part 3 generator, a Claude desktop app
 built here from tools/part3/generator.html with the same chart code inlined and
 tools/part3/part3.py (which reads QA/QC and pushes the data file) embedded. The
@@ -33,25 +34,29 @@ PAGE_CSS = """
 
 def render():
     masthead = theme.masthead(
-        SLUG, "Pilot time and motion &ndash; Part 3",
-        "Labour time by task, the review of AI material snags and the dates of each activity, unit by unit, "
-        "from QA/QC&rsquo;s timer, change log and snag list, with the Matterport captures as entered.",
-        'Source <b>QA/QC timer, change log and snag list</b><br>'
+        SLUG, "Pilot time and motion &ndash; latest",
+        "Labour time by task, the number of snags, the review of AI material snags, the dates of each activity "
+        "and the workflow stage, unit by unit, from QA/QC&rsquo;s timer, change log and snag list, with the "
+        "Matterport captures as entered.",
+        'Source <b>QA/QC timer, change log, snag list and stages</b><br>'
         'Units <b id="unit-count">&ndash;</b> &middot; Read <b id="read-at">&ndash;</b><br>'
         f'Generated <b>{GENERATED:%d %b %Y}</b>')
     charts_css = (ASSETS / "charts.css").read_text(encoding="utf-8")
+    stages_css = (STAGES / "stages.css").read_text(encoding="utf-8")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>DAMAC snagging pilot &mdash; Pilot time and motion, Part 3</title>
-<meta name="description" content="Labour time by task, AI material snags deleted and edited, and a timeline for each unit, from QA/QC.">
+<title>DAMAC snagging pilot &mdash; Pilot time and motion, latest</title>
+<meta name="description" content="Labour time by task, the number of snags, AI material snags deleted and edited, a timeline and the workflow stage of each unit, from QA/QC.">
 <style>
 {theme.CHROME_CSS}
 
 {charts_css}
+
+{stages_css}
 {PAGE_CSS}
 </style>
 </head>
@@ -65,8 +70,12 @@ def render():
 <p class="card" id="empty" hidden>No units yet.</p>
 
 <div class="strip needs-units" id="p3-strip"></div>
+<nav class="jump needs-units" aria-label="On this tab">
+  <a href="#labour">Labour time</a> <a href="#snags">Number of snags</a> <a href="#deleted">AI snags deleted</a>
+  <a href="#edited">AI snags edited</a> <a href="#timeline">Timeline</a> <a href="#workflow-stages">Workflow stages</a>
+</nav>
 
-<section class="card needs-units" aria-labelledby="h-labour">
+<section class="card needs-units" id="labour" aria-labelledby="h-labour">
   <div class="card-head">
     <h2 id="h-labour">Labour time by unit</h2>
     <p class="card-sub">Time spent on each unit, by task: manual and MEP snagging from the QA/QC timer, the
@@ -76,7 +85,17 @@ def render():
   <div id="p3-labour"></div>
 </section>
 
-<section class="card needs-units" aria-labelledby="h-del">
+<section class="card needs-units" id="snags" aria-labelledby="h-snags">
+  <div class="card-head">
+    <h2 id="h-snags">Number of snags</h2>
+    <p class="card-sub">The snags on each unit&rsquo;s QA/QC snag list now, as its dashboard counts them: material snags on
+    the latest capture, deleted ones left out. Break them down by priority, by who added them (the AI or a person) or by
+    status; hover a segment for the count. The table shows every breakdown at once.</p>
+  </div>
+  <div id="p3-snags"></div>
+</section>
+
+<section class="card needs-units" id="deleted" aria-labelledby="h-del">
   <div class="card-head">
     <h2 id="h-del">AI material snags deleted</h2>
     <p class="card-sub">The unit&rsquo;s AI-generated material snags on QA/QC, and the share the review deleted.</p>
@@ -84,7 +103,7 @@ def render():
   <div id="p3-deleted"></div>
 </section>
 
-<section class="card needs-units" aria-labelledby="h-ed">
+<section class="card needs-units" id="edited" aria-labelledby="h-ed">
   <div class="card-head">
     <h2 id="h-ed">AI material snags edited</h2>
     <p class="card-sub">The share of the unit&rsquo;s AI material snags whose priority, type, details or description a
@@ -93,7 +112,7 @@ def render():
   <div id="p3-edited"></div>
 </section>
 
-<section class="card needs-units" aria-labelledby="h-tl">
+<section class="card needs-units" id="timeline" aria-labelledby="h-tl">
   <div class="card-head">
     <h2 id="h-tl">Timeline by unit</h2>
     <p class="card-sub">One line per unit, a point for each activity on each day it took place, on the unit&rsquo;s own
@@ -102,43 +121,26 @@ def render():
   <div id="p3-timeline"></div>
 </section>
 
-<section class="notes">
-  <h2>How the figures are worked out</h2>
-  <ul>
-    <li><b>Manual and MEP snagging</b>, and any other timed work: the QA/QC timer, from each session&rsquo;s start to its end.
-      A session longer than 12 hours was not stopped: it is left out, and the unit&rsquo;s row says so.</li>
-    <li><b>Matterport capture</b>: up to two captures per unit, each with its time and date, entered when the unit is
-      published, as QA/QC does not record them. Without an entry, any capture sessions on the timer are used.</li>
-    <li><b>Change-log timings</b> (QA review, contractor photo uploads, QA desnagging): each person&rsquo;s actions in time
-      order, split wherever the gap to their previous action is over 10 minutes (1.5 hours for photo uploads, as each
-      follows work on site). Each connected section runs from the timestamp of its first action to that of its last,
-      so a lone action adds no time. Actions inside the same person&rsquo;s timer session are left out, as the timer
-      already counts that time.</li>
-    <li><b>QA review of AI snags</b>: people&rsquo;s actions on AI snags (deleting, editing, re-prioritising, switching
-      material, moving the box), outside their own upload and desnagging sections.</li>
-    <li><b>Contractor photo uploads</b>: &ldquo;Submit a fix for review&rdquo; entries (snag.submit_fix), on any snag.
-      <b>QA desnagging</b>: a person accepting or rejecting a fix (snag.review_fix), not the AI&rsquo;s first check.</li>
-    <li><b>AI material snags</b>: snags on the QA/QC snag list created by the AI (no creator) and not tagged
-      non-material, deleted ones included.</li>
-    <li><b>Edited</b>: an AI material snag a person changed the priority, type (type, trade or category), details or
-      description of at least once. Moving a snag&rsquo;s box is not counted: QA/QC logs a box move alongside most
-      deletions and edits.</li>
-    <li><b>Timeline</b>: AI snags published is when the AI snags were created on QA/QC; manual snagging also marks the
-      days manual snags were uploaded; a hollow point is the second Matterport capture.</li>
-    <li>Units are added with the Part 3 generator, which publishes the data as a pull request. The data keeps snag ids
-      cut to 8 characters and people as initials: no names, emails, descriptions or photos.</li>
-  </ul>
+<section class="card needs-units" id="workflow-stages" aria-labelledby="h-ws">
+  <div class="card-head">
+    <h2 id="h-ws">Workflow stages</h2>
+    <p class="card-sub">Where each unit on this tab is in the QA/QC workflow shown at the top of QA/QC&rsquo;s overview,
+    and how far it has gone through Stage 1, Snagging &amp; De-Snag, as its unit dashboard shows it. Read
+    <b id="ws-read">&ndash;</b>.</p>
+  </div>
+  <div id="p3-stages"></div>
 </section>
 
 <p class="foot">
   <span class="mono">data/time-motion-part3.json</span> &middot; drawn by
-  <span class="mono">assets/part3/</span> &middot; page by
+  <span class="mono">assets/part3/</span> and <span class="mono">assets/stages/</span> &middot; page by
   <span class="mono">build_part3.py</span> &middot; {GENERATED:%d %b %Y}.
 </p>
 
 </div>
 <script src="assets/part3/metrics.js" defer></script>
 <script src="assets/part3/charts.js" defer></script>
+<script src="assets/stages/stages.js" defer></script>
 <script src="assets/part3/page.js" defer></script>
 </body>
 </html>

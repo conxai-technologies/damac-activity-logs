@@ -596,7 +596,7 @@ def render_examples(t, data):
 def forward_old_links():
     """Old links into index.html (…/#Ibiza-T241 from time and motion, …/#BL515
     from the activity log) go on to the page that now has them. QA/QC's own "User
-    activity" link (…/#Golf%20Gate%202) goes to Pilot time and motion – Part 3 when
+    activity" link (…/#Golf%20Gate%202) goes to Pilot time and motion – latest when
     a unit there matches it."""
     pages = {u["slug"]: build_time_motion.page_file(u["site"]) for u in build_time_motion.read_units()}
     known = ",".join(f'"{s}":"{p}"' for s, p in sorted(pages.items()))

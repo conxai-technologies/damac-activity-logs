@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part 3 generator</title>
-<meta name="claude:search" content="A desktop tool that reads one unit's timer, change log and snag list from the QA/QC snagging platform, previews labour time, deleted and edited AI snags and a timeline as bar charts, reads the workflow stage and Stage 1 steps of every unit, and publishes the data to a GitHub repository as a pull request. Inputs are a project link, two Matterport capture times and dates, and a QA/QC sign-in. Also known as a data generator or publisher for a time and motion dashboard.">
+<meta name="claude:search" content="A desktop tool that reads one unit's timer, change log, snag list and workflow stage from the QA/QC snagging platform, previews labour time, the number of snags, deleted and edited AI snags, a timeline and the workflow stages as charts, reads the stages of every unit on the tab again, and publishes the data to a GitHub repository as a pull request. Inputs are a project link, two Matterport capture times and dates, and a QA/QC sign-in. Also known as a data generator or publisher for a time and motion dashboard.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <style>
 /*@CHROME_CSS@*/
@@ -73,12 +73,11 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
 <header class="g">
   <div>
     <h1>Part 3 generator</h1>
-    <p>Read a unit from QA/QC for the Pilot time and motion &ndash; Part 3 tab, or the workflow stage of every unit for the
-    Workflow stages tab; check them, and publish.</p>
+    <p>Read a unit from QA/QC for the Pilot time and motion &ndash; latest tab, or read the workflow stages of the units
+    on it again; check them, and publish.</p>
   </div>
   <div class="to">Publishes to <a href="https://github.com/conxai-technologies/damac-activity-logs">conxai-technologies/damac-activity-logs</a><br>
-    Tabs: <a href="https://conxai-technologies.github.io/damac-activity-logs/time-motion-part3.html">Pilot time and motion &ndash; Part 3</a>
-    &middot; <a href="https://conxai-technologies.github.io/damac-activity-logs/workflow-stages.html">Workflow stages</a></div>
+    Tab: <a href="https://conxai-technologies.github.io/damac-activity-logs/time-motion-part3.html">Pilot time and motion &ndash; latest</a></div>
 </header>
 
 <section class="card install" id="install" hidden>
@@ -89,7 +88,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
   <ol>
     <li>Install it with the button below (Claude desktop app only), then open it from your apps.</li>
     <li>Allow access to this Mac when the app asks.</li>
-    <li>Sign in to QA/QC once. Paste a project link and enter the capture times, or read the workflow stages; check, publish.</li>
+    <li>Sign in to QA/QC once. Paste a project link and enter the capture times, or read the stages again; check, publish.</li>
   </ol>
   <p class="row-b"><button class="btn" id="install-btn" type="button" hidden>Install as app</button>
     <span class="status" id="install-msg"></span></p>
@@ -134,8 +133,9 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
 
     <section class="card" aria-labelledby="h2">
       <h2 id="h2"><span class="n">2</span>Read from QA/QC</h2>
-      <h3>Part 3: one unit</h3>
-      <p class="card-sub">A link to any page of the unit&rsquo;s QA/QC project, and its Matterport captures (QA/QC has no record of them).</p>
+      <h3>One unit</h3>
+      <p class="card-sub">A link to any page of the unit&rsquo;s QA/QC project, and its Matterport captures (QA/QC has no record of them).
+      Its snags and workflow stage are read with it.</p>
       <form class="fields" id="unit-form">
         <label>QA/QC project link <input id="link" type="url" placeholder="https://qaqc.conxai.ai/projects/&hellip;/change-log" required></label>
         <p class="status" id="known" hidden></p>
@@ -154,9 +154,9 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
           <span class="status" id="read-msg"></span></div>
       </form>
       <div class="part">
-        <h3>Workflow stages: every unit</h3>
-        <p class="card-sub">The stage and Stage 1 steps of every DAMAC unit, with QA/QC&rsquo;s own rules. Takes a minute.</p>
-        <div class="row-b"><button class="btn ghost" id="stages-btn" type="button">Read stages</button>
+        <h3>Workflow stages: every unit on the tab</h3>
+        <p class="card-sub">The stage and Stage 1 steps of each unit on the tab, read again with QA/QC&rsquo;s own rules. Takes a minute.</p>
+        <div class="row-b"><button class="btn ghost" id="stages-btn" type="button">Read stages again</button>
           <span class="status" id="stages-msg"></span></div>
       </div>
       <ol id="log" aria-live="polite"></ol>
@@ -172,17 +172,17 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
     </section>
   </div>
 
-  <div class="preview-h"><h2>Part 3 preview</h2><span id="preview-note">The tab as it will look once merged</span></div>
+  <div class="preview-h"><h2>Preview</h2><span id="preview-note">The tab as it will look once merged</span></div>
   <p class="card" id="no-preview">Nothing to show yet.</p>
   <div class="strip needs-preview" id="p3-strip" hidden></div>
   <section class="card needs-preview" hidden><div class="card-head"><h2>Labour time by unit</h2></div><div id="p3-labour"></div></section>
+  <section class="card needs-preview" hidden><div class="card-head"><h2>Number of snags</h2></div><div id="p3-snags"></div></section>
   <section class="card needs-preview" hidden><div class="card-head"><h2>AI material snags deleted</h2></div><div id="p3-deleted"></div></section>
   <section class="card needs-preview" hidden><div class="card-head"><h2>AI material snags edited</h2></div><div id="p3-edited"></div></section>
   <section class="card needs-preview" hidden><div class="card-head"><h2>Timeline</h2></div><div id="p3-timeline"></div></section>
 
-  <div class="preview-h"><h2>Workflow stages preview</h2><span id="ws-note"></span></div>
-  <p class="card" id="ws-none">Nothing to show yet: read the stages.</p>
-  <div id="ws-root"></div>
+  <section class="card needs-preview" id="ws-card" hidden><div class="card-head"><h2>Workflow stages</h2>
+    <p class="card-sub" id="ws-note"></p></div><div id="ws-root"></div></section>
 
   <section class="card" aria-labelledby="h-units">
     <div class="card-head"><h2 id="h-units">Units on the tab</h2>
@@ -390,24 +390,20 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
   /* ---------- preview ---------- */
 
   function preview() {
-    const base = (S.pub && S.pub.units) || [];
-    let units = base.slice();
-    if (S.unit) {
-      const i = units.findIndex((u) => u.id === S.unit.id);
-      if (i >= 0) units[i] = S.unit; else units.push(S.unit);
-    }
+    const units = previewUnits();
     const show = units.length > 0;
     $("no-preview").hidden = show;
     document.querySelectorAll(".needs-preview").forEach((el) => { el.hidden = !show; });
     if (show) C.render(units);
+    previewStages();
     pubWhat();
   }
 
   function pubWhat() {
     const u = S.unit, st = S.stages, lines = [];
-    if (u) lines.push("Part 3: " + u.name + ", " + u.issues.filter((i) => i.ai && !i.nm).length + " AI material snags, "
+    if (u) lines.push(u.name + ": " + C.plural(P3.snagCounts(u.issues).total, "snag") + ", " + u.issues.filter((i) => i.ai && !i.nm).length + " AI material snags, "
       + u.events.length + " change-log entries; capture 1 " + capText(u.captures[0]) + "; capture 2 " + capText(u.captures[1]) + ".");
-    if (st) lines.push("Workflow stages: " + C.plural(st.units.length, "unit") + ", read " + W.readLabel(st.read_at) + ".");
+    if (st) lines.push("Workflow stages of " + C.plural(st.units.length, "unit") + ", read " + W.readLabel(st.read_at) + ".");
     if (!lines.length) lines.push("Read a unit or the stages first.");
     $("pub-what").replaceChildren(...lines.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
     $("publish-btn").disabled = (!u && !st) || S.busy;
@@ -415,14 +411,34 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
 
   /* ---------- workflow stages ---------- */
 
+  // The units the preview shows: the tab as published, the unit just read, and the
+  // stages just read put into the units they belong to (as publishing will).
+  function previewUnits() {
+    let units = ((S.pub && S.pub.units) || []).slice();
+    if (S.unit) {
+      const i = units.findIndex((u) => u.id === S.unit.id);
+      if (i >= 0) units[i] = S.unit; else units.push(S.unit);
+    }
+    if (S.stages) {
+      const fresh = {};
+      S.stages.units.forEach((x) => { fresh[x.id] = x.stage; });
+      units = units.map((u) => {
+        const st = fresh[u.id];
+        return st && (st.read_at || "") >= ((u.stage && u.stage.read_at) || "") ? Object.assign({}, u, { stage: st }) : u;
+      });
+    }
+    return units;
+  }
+
   function previewStages() {
-    const fresh = S.stages, rec = fresh || (S.pub && S.pub.stages);
-    $("ws-none").hidden = !!rec;
-    $("ws-root").hidden = !rec;
-    if (!rec) { $("ws-note").textContent = ""; return; }
+    const units = previewUnits();
+    const rec = W.fromUnits({ workflow: S.pub && S.pub.workflow, steps: S.pub && S.pub.steps }, units);
+    const show = !!(rec.units.length && rec.workflow && rec.steps);
+    $("ws-card").hidden = !show;
+    if (!show) return;
     W.render(rec, $("ws-root"));
-    $("ws-note").textContent = fresh ? "Read " + W.readLabel(rec.read_at) + ", not published yet"
-      : "As published, read " + W.readLabel(rec.read_at) + (S.pub.stages_pending || !S.pub.on_main ? ", waiting for merge" : ", on the tab");
+    $("ws-note").textContent = S.stages ? "Stages read " + W.readLabel(S.stages.read_at) + ", not published yet."
+      : "Each unit's stage as it was when the unit was last read; newest " + W.readLabel(rec.read_at) + ".";
   }
 
   $("stages-btn").addEventListener("click", async () => {
@@ -435,9 +451,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
       S.stages = JSON.parse(await S.desktop.fs.readFile(out, "utf8"));
       logLine("Read the stages of " + C.plural(r.units, "unit") + ": " + r.summary, "good");
       $("stages-msg").textContent = "Read " + W.readLabel(S.stages.read_at);
-      previewStages();
-      pubWhat();
-      $("ws-root").scrollIntoView({ behavior: "smooth", block: "start" });
+      preview();
+      $("ws-card").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       $("stages-msg").textContent = "";
       logLine(err.message, "bad");
@@ -463,7 +478,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
       if (S.stages) {
         const file = S.app + "/publish-stages.json";
         await S.desktop.fs.writeFile(file, JSON.stringify(S.stages), "utf8");
-        args.push("--stages", file); what.push("the workflow stages");
+        args.push("--stages", file); what.push("the workflow stages read again");
       }
       logLine("Publishing " + what.join(" and "));
       const r = await run(args);
@@ -473,8 +488,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
       const p1 = document.createElement("p");
       p1.style.margin = "0 0 6px";
       const sent = [];
-      if (args.indexOf("--unit") > 0) sent.push("Part 3 units " + r.units.join(", "));
-      if (r.stages) sent.push("workflow stages read " + W.readLabel(stagesRead));
+      if (args.indexOf("--unit") > 0) sent.push(C.plural(r.units.length, "unit") + " on the tab");
+      if (r.stages) sent.push("the stages of " + C.plural(r.stages, "unit") + ", read " + W.readLabel(stagesRead));
       p1.textContent = "Pushed to branch " + r.branch + " (" + r.commit + "): " + sent.join("; ") + ".";
       const a = document.createElement("a");
       a.href = r.pull_request; a.textContent = r.branch === "part3-data" ? "Open the pull request" : "See the pull request";
@@ -482,7 +497,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
       const p2 = document.createElement("p");
       p2.style.margin = "0";
       p2.append(a, document.createTextNode(" and ask a reviewer to approve and merge it; then check "),
-        link(r.page, "Part 3"), document.createTextNode(" and "), link(r.stages_page, "Workflow stages"), document.createTextNode("."));
+        link(r.page, "the tab"), document.createTextNode("."));
       box.append(p1, p2);
       logLine("Pushed to GitHub", "good");
       S.stages = null;  // published: the preview now shows it from the repository, waiting for merge
@@ -503,7 +518,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
       await run(["published", "--out", out], { quiet: true });
       S.pub = JSON.parse(await S.desktop.fs.readFile(out, "utf8"));
     } catch (err) {
-      S.pub = { units: [], main: [], pending: [], stages: null };
+      S.pub = { units: [], main: [], pending: [] };
       $("units-body").innerHTML = "";
       const tr = document.createElement("tr"), td = document.createElement("td");
       td.colSpan = 6; td.textContent = "Could not read the repository: " + err.message;
@@ -519,7 +534,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
       const cells = [u.name, C.dayLabel(u.fetched_at.slice(0, 10), true), capText(caps[0]), capText(caps[1])];
       cells.forEach((t, i) => { const td = document.createElement(i ? "td" : "th"); td.textContent = t; tr.appendChild(td); });
       const st = document.createElement("td"), tag = document.createElement("span");
-      const waiting = (S.pub.pending || []).indexOf(u.id) >= 0 || !S.pub.on_main;
+      const waiting = (S.pub.pending || []).indexOf(u.id) >= 0;
       tag.className = "tag" + (waiting ? " wait" : "");
       tag.textContent = waiting ? "Waiting for merge" : "On the tab";
       st.appendChild(tag); tr.appendChild(st);
@@ -541,7 +556,6 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1b6f
     });
     if (!S.pub.units.length) body.innerHTML = '<tr><td colspan="6">No units yet.</td></tr>';
     preview();
-    previewStages();
   }
 
   /* ---------- start ---------- */

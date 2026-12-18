@@ -1,4 +1,4 @@
-/* Pilot time and motion – Part 3: chart styles, shared by the tab and the generator.
+/* Pilot time and motion – latest: chart styles, shared by the tab and the generator.
    Task hues: the time and motion pages' people (manual, MEP, capture, review) plus
    contractor uploads and desnagging. The six hues pass the dataviz validator on
    adjacent pairs (worst CVD ΔE 10.3, normal vision 18.0); "other" is the neutral fold
@@ -15,18 +15,21 @@
 .pt-sw.ring{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--c)}
 
 .chart{margin-top:4px}
-.row{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:center;padding:7px 0}
+.row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:center;padding:5px 0}
 .row-l{min-width:0}
 .row-l a{color:var(--ink);font-weight:620;text-decoration:none;font-size:13.5px}
 .row-l a:hover{text-decoration:underline}
-.row-sub{display:block;font-size:11.8px;color:var(--muted);line-height:1.4;margin-top:1px}
 .row-t{min-width:0}
-.track{position:relative;height:20px;margin-right:64px}
+.track{position:relative;height:20px;margin-right:var(--end,64px)}
 .bar{position:absolute;left:0;top:0;bottom:0;display:flex;gap:2px;min-width:2px}
 .seg{display:block;height:100%;min-width:3px;background:var(--c)}
 .seg:last-child{border-radius:0 4px 4px 0}
 .seg:hover,.seg:focus-visible{filter:brightness(.9)}
-.end{position:absolute;top:50%;transform:translateY(-50%);padding-left:8px;white-space:nowrap;font-size:12.5px;font-weight:600}
+.end{position:absolute;top:50%;transform:translateY(-50%);padding-left:8px;white-space:nowrap;font-size:12.5px;display:flex;align-items:center}
+.end b{font-weight:600}
+.end-n{font-size:11.8px;color:var(--muted);margin-left:6px}
+.flag{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;margin-left:6px;font-size:10.5px;font-weight:700;
+  line-height:1;color:#7a4f00;background:#fff3d6;border:1px solid #e3c27e;cursor:default}
 .row-axis{padding:2px 0 0}
 .track-axis{height:auto}
 .axis{position:relative;height:24px;border-top:1px solid var(--line)}
@@ -35,11 +38,12 @@
 .tick b{font-weight:500}
 
 /* timeline: one line per unit */
-.tl .row{padding:4px 0}
-.tl .track-axis{margin-right:0}
+.tl .row{padding:2px 0}
+.tl .track-axis{margin-right:var(--end,0)}
 .tl-row{scroll-margin-top:16px;border-radius:6px}
 .tl-row.hl{background:linear-gradient(90deg,rgba(207,123,38,.10),transparent 70%)}
-.tl-track{position:relative;height:22px}
+.tl-track{position:relative;height:22px;margin-right:var(--end,0)}
+.tl-end{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.8px;color:var(--muted)}
 .tl-track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line2)}
 .tl-line{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--line);border-radius:1px;min-width:2px}
 .pt{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);
@@ -49,6 +53,22 @@
 .pt.pt-2{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--c),0 0 0 2px var(--surface)}
 .pt:hover,.pt:focus-visible{filter:brightness(.88);z-index:2}
 .tl .tick{font-size:10.8px}
+
+/* number of snags: the breakdown switch */
+.seg-ctl{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 12px;background:var(--panel)}
+.seg-btn{font:inherit;font-size:12.6px;font-weight:600;color:var(--ink2);background:transparent;border:0;padding:6px 14px;cursor:pointer}
+.seg-btn+.seg-btn{border-left:1px solid var(--line)}
+.seg-btn:hover{color:var(--ink);background:rgba(0,0,0,.03)}
+.seg-btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg-btn:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.t-scroll{overflow-x:auto}
+.t-scroll table.t td,.t-scroll table.t th{white-space:nowrap}
+
+/* the sections of the tab */
+.jump{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.6px;margin:-12px 0 22px;color:var(--muted)}
+.jump a{color:var(--ink2);font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+.jump a:hover{color:var(--ink);border-bottom-color:var(--ink2)}
+.card{scroll-margin-top:14px}
 
 .tview{margin-top:12px;font-size:12.6px}
 .tview summary{cursor:pointer;color:var(--ink2);font-weight:600;font-size:12.4px}
@@ -64,8 +84,9 @@ table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spaci
 
 @media (max-width:720px){
   .row{grid-template-columns:minmax(0,1fr);gap:6px}
+  .track{margin-right:var(--end-s,64px)}
+  .end-n{display:none}
   .row-axis .row-l{display:none}
   .tl .row{grid-template-columns:110px minmax(0,1fr);gap:8px}
   .tl .row-axis .row-l{display:block}
-  .tl .row-sub{display:none}
 }
