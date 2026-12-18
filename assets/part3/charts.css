@@ -1,0 +1,71 @@
+/* Pilot time and motion – Part 3: chart styles, shared by the tab and the generator.
+   Task hues: the time and motion pages' people (manual, MEP, capture, review) plus
+   contractor uploads and desnagging. The six hues pass the dataviz validator on
+   adjacent pairs (worst CVD ΔE 10.3, normal vision 18.0); "other" is the neutral fold
+   and every chart has a table view. */
+.t-manual{--c:#a672cb} .t-mep{--c:#065da0} .t-capture{--c:#1e7546} .t-review{--c:#cf7b26}
+.t-upload{--c:#c0457d} .t-desnag{--c:#5e60ce} .t-other{--c:#9aa1a8} .t-published{--c:#4d545c}
+.del{--c:var(--c-del)} .chg{--c:var(--c-chg)} .rest{--c:#c9d4de}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink2);margin:0 0 12px}
+.legend b{color:var(--ink);font-weight:600;margin-left:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.pt-sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.pt-sw.dia{border-radius:2px;transform:rotate(45deg) scale(.85)}
+.pt-sw.ring{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--c)}
+
+.chart{margin-top:4px}
+.row{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:center;padding:7px 0}
+.row-l{min-width:0}
+.row-l a{color:var(--ink);font-weight:620;text-decoration:none;font-size:13.5px}
+.row-l a:hover{text-decoration:underline}
+.row-sub{display:block;font-size:11.8px;color:var(--muted);line-height:1.4;margin-top:1px}
+.row-t{min-width:0}
+.track{position:relative;height:20px;margin-right:64px}
+.bar{position:absolute;left:0;top:0;bottom:0;display:flex;gap:2px;min-width:2px}
+.seg{display:block;height:100%;min-width:3px;background:var(--c)}
+.seg:last-child{border-radius:0 4px 4px 0}
+.seg:hover,.seg:focus-visible{filter:brightness(.9)}
+.end{position:absolute;top:50%;transform:translateY(-50%);padding-left:8px;white-space:nowrap;font-size:12.5px;font-weight:600}
+.row-axis{padding:2px 0 0}
+.track-axis{height:auto}
+.axis{position:relative;height:24px;border-top:1px solid var(--line)}
+.tick{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
+.tick i{display:block;width:1px;height:4px;background:var(--line);margin:0 auto 3px}
+.tick b{font-weight:500}
+
+/* timeline: one line per unit */
+.tl .row{padding:4px 0}
+.tl .track-axis{margin-right:0}
+.tl-row{scroll-margin-top:16px;border-radius:6px}
+.tl-row.hl{background:linear-gradient(90deg,rgba(207,123,38,.10),transparent 70%)}
+.tl-track{position:relative;height:22px}
+.tl-track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line2)}
+.tl-line{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--line);border-radius:1px;min-width:2px}
+.pt{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);
+  background:var(--c);box-shadow:0 0 0 2px var(--surface);cursor:default}
+.pt::before{content:"";position:absolute;inset:-5px}
+.pt.t-published{border-radius:2px;transform:translate(-50%,-50%) rotate(45deg) scale(.9)}
+.pt.pt-2{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--c),0 0 0 2px var(--surface)}
+.pt:hover,.pt:focus-visible{filter:brightness(.88);z-index:2}
+.tl .tick{font-size:10.8px}
+
+.tview{margin-top:12px;font-size:12.6px}
+.tview summary{cursor:pointer;color:var(--ink2);font-weight:600;font-size:12.4px}
+table.t{border-collapse:collapse;margin-top:10px;width:100%;font-size:12.4px}
+table.t th,table.t td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line2);vertical-align:top}
+table.t tr:first-child th{font-size:10.8px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:650}
+.t-h{font-size:12.6px;margin:16px 0 0;font-weight:650}
+
+.tip{position:fixed;z-index:50;max-width:340px;background:var(--ink);color:#fff;font-size:12px;line-height:1.5;
+  padding:8px 10px;border-radius:7px;pointer-events:none;white-space:normal}
+.tip b{font-weight:650}
+[data-tip]:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
+
+@media (max-width:720px){
+  .row{grid-template-columns:minmax(0,1fr);gap:6px}
+  .row-axis .row-l{display:none}
+  .tl .row{grid-template-columns:110px minmax(0,1fr);gap:8px}
+  .tl .row-axis .row-l{display:block}
+  .tl .row-sub{display:none}
+}

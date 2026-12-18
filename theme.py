@@ -1,7 +1,7 @@
 """Chrome shared by every page of the site: tokens, masthead, tabs, footer.
 
 build_review_timelines.py (Review Stats, the landing page), build_time_motion.py (the two
-time and motion pages), build_performance_review.py (Performance review), build_walkthrough.py
+time and motion pages), build_part3.py (Pilot time and motion – Part 3), build_performance_review.py (Performance review), build_walkthrough.py
 (Workflow Walkthrough), build_review.py (Archived Review Stats) and build.py (Archived activities) each render their own body from
 their own data,
 but the frame around it lives here so the pages cannot drift apart.
@@ -17,6 +17,8 @@ PAGES = [
     ("review-tl", "Review Stats", "index.html"),
     ("tm-ibiza", "Pilot time and motion Lagoons \u2013 Ibiza", "time-motion-ibiza.html"),
     ("tm-gems", "Pilot time and motion Hills \u2013 Gems", "time-motion-gems.html"),
+    ("tm-part3", "Pilot time and motion \u2013 Part 3", "time-motion-part3.html"),
+    ("stages", "Workflow stages", "workflow-stages.html"),
     ("perf", "Performance review", "performance-review.html"),
     ("walkthrough", "Workflow Walkthrough", "workflow-walkthrough.html"),
     ("review", "Archived Review Stats", "review-stats.html"),
