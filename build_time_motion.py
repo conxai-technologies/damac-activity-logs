@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render data/qaqc-time-motion.xlsx into the pilot's time and motion pages:
 one page per project (Lagoons - Ibiza and Hills - Gems). Old links to these units
-(…/#Ibiza-T241 on the site root) are forwarded by index.html, the Review Stats page.
+(…/#Ibiza-T241 on the site root) are forwarded by index.html, the Activity tracker page.
 
 The workbook has one tab per unit. Down each tab, one row per activity with its
 minutes and its clock times (HHMM, so 957 is 09:57). Each fill colour is a

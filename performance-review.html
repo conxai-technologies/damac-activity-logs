@@ -43,9 +43,15 @@ h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:68
   text-decoration:none;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;
   position:relative;top:2px}
 .tab:hover{color:var(--ink);background:rgba(255,255,255,.6)}
-.tab[aria-current="page"]{background:var(--surface);color:var(--ink);border-color:var(--ink);
+.tab[aria-current]{background:var(--surface);color:var(--ink);border-color:var(--ink);
   border-bottom:2px solid var(--surface)}
 .tab:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 22px}
+.subtab{display:block;padding:6px 12px;font-size:12.8px;font-weight:600;color:var(--ink2);
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.subtab:hover{color:var(--ink);border-color:var(--muted)}
+.subtab[aria-current="page"]{background:#dfe4e0;color:var(--ink);border-color:var(--ink2)}
+.subtab:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
 
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
   background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;
@@ -86,7 +92,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   .tabs{flex-wrap:wrap;gap:6px;margin:14px 0 14px}
   .tab{padding:7px 12px;font-size:12.5px;white-space:nowrap;top:0;
     border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-  .tab[aria-current="page"]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+  .tab[aria-current]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
 }
 @media (max-width:720px){
   .wrap{padding:24px 15px 70px}
@@ -96,7 +102,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   .conxai-logo{max-width:140px}
 }
 @media print{
-  body{background:#fff} .tabs{display:none} .card{break-inside:avoid}
+  body{background:#fff} .tabs,.subtabs{display:none} .card{break-inside:avoid}
 }
 
 
@@ -282,8 +288,9 @@ dialog#lb img.actual{max-width:none;max-height:none;cursor:zoom-out}
     </div>
     <div class="provenance"><nav class="unitnav" aria-label="Select unit"><a href="performance-review.html" aria-current="page">All units</a><a href="performance-review-t240.html">T240</a><a href="performance-review-t242.html">T242</a><a href="performance-review-t243.html">T243</a><a href="performance-review-t245.html">T245</a></nav></div>
   </div>
-  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Review Stats</a><a class="tab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="tab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="tab" href="time-motion-part3.html">Pilot time and motion – latest</a><a class="tab" href="performance-review.html" aria-current="page">Performance review</a><a class="tab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="tab" href="review-stats.html">Archived Review Stats</a><a class="tab" href="activity-logs.html">Archived activities</a></nav>
+  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Activity tracker</a><a class="tab" href="review-timelines.html" aria-current="true">Archive</a></nav>
 </header>
+<nav class="subtabs" aria-label="Archive"><a class="subtab" href="review-timelines.html">Review Stats</a><a class="subtab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="subtab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="subtab" href="time-motion-part3.html">Pilot time and motion – latest</a><a class="subtab" href="performance-review.html" aria-current="page">Performance review</a><a class="subtab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="subtab" href="review-stats.html">Archived Review Stats</a><a class="subtab" href="activity-logs.html">Archived activities</a></nav>
 
 <div class="strip"><div><span class="k">Units</span><span class="v mono">4</span><span class="s">T240, T242, T243, T245</span></div><div><span class="k">Manual snags</span><span class="v mono">732</span><span class="s">target visual snags within the area captured</span></div><div><span class="k">Covered by AI</span><span class="v mono">664</span><span class="s">91% of manual snags</span></div><div><span class="k">Recall</span><span class="v mono">86%</span><span class="s">632 of 732</span></div><div><span class="k">AI snags</span><span class="v mono">1972</span><span class="s">on the ConXAI dashboard (roof excluded)</span></div><div><span class="k">Additional true positives</span><span class="v mono">1192</span><span class="s">632 material, 560 non-material</span></div></div>
 
@@ -311,7 +318,7 @@ dialog#lb img.actual{max-width:none;max-height:none;cursor:zoom-out}
 
 <p class="foot">
   Generated from <span class="mono">data/performance-review.json</span> by
-  <span class="mono">build_performance_review.py</span> &middot; 18 Dec 2026.
+  <span class="mono">build_performance_review.py</span> &middot; 22 Dec 2026.
 </p>
 
 </div>
