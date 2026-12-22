@@ -1,24 +1,26 @@
 # DAMAC snagging pilot
 
-Eight tabs, one masthead. Each page is a real file with its own URL, so any of
-them can be linked to on its own.
+Two tabs, one masthead: **Activity tracker**, and **Archive**, which holds the other
+eight pages as subtabs (`PAGES` and `MAIN` in `theme.py`). Each page is a real file
+with its own URL, so any of them can be linked to on its own.
 
 **https://conxai-technologies.github.io/damac-activity-logs/**
 
 | Tab | Page | Built from |
 | --- | --- | --- |
-| Review Stats (default) | `index.html` | `data/review-timelines.json` via `build_review_timelines.py` |
-| Pilot time and motion Lagoons – Ibiza | `time-motion-ibiza.html` | `data/qaqc-time-motion.xlsx` via `build_time_motion.py` |
-| Pilot time and motion Hills – Gems | `time-motion-gems.html` | the same workbook, same script |
-| Pilot time and motion – latest | `time-motion-part3.html` | `data/time-motion-part3.json`, written by the Part 3 generator (`tools/part3/`) and drawn in the browser by `assets/part3/` and `assets/stages/`; frame by `build_part3.py` |
-| Performance review | `performance-review.html`, and `performance-review-t240.html` etc. per unit | `data/performance-review.json` and `assets/performance-review/` via `build_performance_review.py` |
-| Workflow Walkthrough | `workflow-walkthrough.html` | `assets/walkthrough/` via `build_walkthrough.py` |
-| Archived Review Stats | `review-stats.html` | `data/review-stats.json` via `build_review.py` |
-| Archived activities | `activity-logs.html` | `data/activity-logs.csv` via `build.py` |
+| Activity tracker (default) | `index.html` | a Google Sheet named in `data/activity-tracker.json`, read and drawn in the browser by `assets/tracker/`; frame by `build_activity_tracker.py` |
+| Archive: Review Stats | `review-timelines.html` | `data/review-timelines.json` via `build_review_timelines.py` |
+| Archive: Pilot time and motion Lagoons – Ibiza | `time-motion-ibiza.html` | `data/qaqc-time-motion.xlsx` via `build_time_motion.py` |
+| Archive: Pilot time and motion Hills – Gems | `time-motion-gems.html` | the same workbook, same script |
+| Archive: Pilot time and motion – latest | `time-motion-part3.html` | `data/time-motion-part3.json`, written by the Part 3 generator (`tools/part3/`) and drawn in the browser by `assets/part3/` and `assets/stages/`; frame by `build_part3.py` |
+| Archive: Performance review | `performance-review.html`, and `performance-review-t240.html` etc. per unit | `data/performance-review.json` and `assets/performance-review/` via `build_performance_review.py` |
+| Archive: Workflow Walkthrough | `workflow-walkthrough.html` | `assets/walkthrough/` via `build_walkthrough.py` |
+| Archive: Archived Review Stats | `review-stats.html` | `data/review-stats.json` via `build_review.py` |
+| Archive: Archived activities | `activity-logs.html` | `data/activity-logs.csv` via `build.py` |
 
 Deep links: `…/time-motion-ibiza.html#Ibiza-T241` on Lagoons – Ibiza,
 `…/activity-logs.html#BL515` on archived activities, `…/review-stats.html` for
-the archived review stats. The site root used to be Lagoons – Ibiza time and
+the archived review stats. The site root used to be Review Stats, before that Lagoons – Ibiza time and
 motion, and before that the archived activity log, so `index.html` forwards any
 hash to wherever it lives now: a time and motion unit (`…/#Ibiza-T241`) to its
 time and motion page, a unit on Pilot time and motion – latest (`…/#Golf%20Gate%202`, the
@@ -360,11 +362,33 @@ Checked against QA/QC's own unit dashboards on 17 Dec 2026 (T245, T241, 803:
 the same step states, percentages and high-priority counts), and again on 18 Dec.
 Deep link: `…/time-motion-part3.html#w-T245` highlights a unit's row.
 
+## Activity tracker
+
+Four tables read live from a Google Sheet: `assets/tracker/tracker.js` fetches
+each tab as CSV when the page opens, and again on coming back to it, so changes
+in the sheet show without a rebuild. In Unit stages, each *Action Items* cell
+links to its own cell in the sheet. `data/activity-tracker.json` names the sheet
+and its tabs.
+
+Statuses are highlighted by their wording (`STATUS` in `tracker.js`): Done green,
+in progress yellow, N/A grey, Open and Not started orange. *Contractor rectified*
+and *QA verified* cells such as "302 of 449" are coloured by share: yellow under
+70%, light green from 70% to 80%, green above 80%.
+
+The CSV carries no column widths, so `widths` in that file holds the sheet's own,
+first column on. After resizing or moving columns in the sheet, update them there
+and rebuild; a column with no width gets the sheet's default.
+
+The sheet has to be shared as *Anyone with the link: Viewer* for the page to read
+it. This site is public, so treat everything in that sheet as public, including
+tabs the page does not show. Headings are the first row with three or more
+filled cells; empty rows, and anything right of the last heading, are left out.
+
 ## Rebuilding
 
 Every page is generated. `build.py` builds archived activities and then calls
 `build_review.py`, `build_time_motion.py`, `build_review_timelines.py` and
-`build_performance_review.py`, `build_walkthrough.py` and `build_part3.py`, so one command refreshes the site. Time and motion reads the workbook directly (cell fills included), which
+`build_performance_review.py`, `build_walkthrough.py`, `build_part3.py` and `build_activity_tracker.py`, so one command refreshes the site. Time and motion reads the workbook directly (cell fills included), which
 needs `openpyxl`:
 
 ```sh

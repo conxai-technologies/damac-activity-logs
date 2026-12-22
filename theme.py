@@ -1,6 +1,6 @@
 """Chrome shared by every page of the site: tokens, masthead, tabs, footer.
 
-build_review_timelines.py (Review Stats, the landing page), build_time_motion.py (the two
+build_activity_tracker.py (Activity tracker, the landing page), build_review_timelines.py (Review Stats), build_time_motion.py (the two
 time and motion pages), build_part3.py (Pilot time and motion – latest), build_performance_review.py (Performance review), build_walkthrough.py
 (Workflow Walkthrough), build_review.py (Archived Review Stats) and build.py (Archived activities) each render their own body from
 their own data,
@@ -12,9 +12,11 @@ from datetime import date
 
 GENERATED = date.today()
 
-# The pages of the site, in tab order: (slug, label, file).
+# The pages of the site, in tab order: (slug, label, file). MAIN pages are tabs of their
+# own; every other page is a subtab of Archive.
 PAGES = [
-    ("review-tl", "Review Stats", "index.html"),
+    ("tracker", "Activity tracker", "index.html"),
+    ("review-tl", "Review Stats", "review-timelines.html"),
     ("tm-ibiza", "Pilot time and motion Lagoons \u2013 Ibiza", "time-motion-ibiza.html"),
     ("tm-gems", "Pilot time and motion Hills \u2013 Gems", "time-motion-gems.html"),
     ("tm-part3", "Pilot time and motion \u2013 latest", "time-motion-part3.html"),
@@ -23,6 +25,8 @@ PAGES = [
     ("review", "Archived Review Stats", "review-stats.html"),
     ("activity", "Archived activities", "activity-logs.html"),
 ]
+MAIN = ("tracker",)
+ARCHIVE = [p for p in PAGES if p[0] not in MAIN]
 
 
 def esc(s):
@@ -30,13 +34,21 @@ def esc(s):
 
 
 def nav(active):
-    """The tab bar. Every page is a real file, so each tab is a plain link."""
-    tabs = "".join(
-        f'<a class="tab" href="{f}"'
-        + (' aria-current="page"' if slug == active else "")
-        + f">{esc(label)}</a>"
-        for slug, label, f in PAGES)
-    return f'<nav class="tabs" aria-label="Sections">{tabs}</nav>'
+    """The tab bar. Every page is a real file, so each tab is a plain link. Archive opens its first subtab."""
+    tabs = [(label, f, "page" if slug == active else "") for slug, label, f in PAGES if slug in MAIN]
+    tabs.append(("Archive", ARCHIVE[0][2], "" if active in MAIN else "true"))
+    links = "".join(f'<a class="tab" href="{f}"' + (f' aria-current="{cur}"' if cur else "") + f">{esc(label)}</a>"
+                    for label, f, cur in tabs)
+    return f'<nav class="tabs" aria-label="Sections">{links}</nav>'
+
+
+def subnav(active):
+    """The Archive tab's own row of tabs, on its pages only."""
+    if active in MAIN:
+        return ""
+    links = "".join(f'<a class="subtab" href="{f}"' + (' aria-current="page"' if slug == active else "") + f">{esc(label)}</a>"
+                    for slug, label, f in ARCHIVE)
+    return f'\n<nav class="subtabs" aria-label="Archive">{links}</nav>'
 
 
 def masthead(active, title, subline, provenance):
@@ -56,7 +68,7 @@ def masthead(active, title, subline, provenance):
     <div class="provenance">{provenance}</div>
   </div>
   {nav(active)}
-</header>"""
+</header>{subnav(active)}"""
 
 
 # Design tokens and the chrome every page wears. Page-specific rules stay in
@@ -97,9 +109,15 @@ h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:68
   text-decoration:none;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;
   position:relative;top:2px}
 .tab:hover{color:var(--ink);background:rgba(255,255,255,.6)}
-.tab[aria-current="page"]{background:var(--surface);color:var(--ink);border-color:var(--ink);
+.tab[aria-current]{background:var(--surface);color:var(--ink);border-color:var(--ink);
   border-bottom:2px solid var(--surface)}
 .tab:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 22px}
+.subtab{display:block;padding:6px 12px;font-size:12.8px;font-weight:600;color:var(--ink2);
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.subtab:hover{color:var(--ink);border-color:var(--muted)}
+.subtab[aria-current="page"]{background:#dfe4e0;color:var(--ink);border-color:var(--ink2)}
+.subtab:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
 
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
   background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;
@@ -140,7 +158,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   .tabs{flex-wrap:wrap;gap:6px;margin:14px 0 14px}
   .tab{padding:7px 12px;font-size:12.5px;white-space:nowrap;top:0;
     border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-  .tab[aria-current="page"]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+  .tab[aria-current]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
 }
 @media (max-width:720px){
   .wrap{padding:24px 15px 70px}
@@ -150,5 +168,5 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   .conxai-logo{max-width:140px}
 }
 @media print{
-  body{background:#fff} .tabs{display:none} .card{break-inside:avoid}
+  body{background:#fff} .tabs,.subtabs{display:none} .card{break-inside:avoid}
 }"""

@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DAMAC snagging pilot &mdash; review stats</title>
+<meta name="description" content="What the review deleted and changed across Ibiza T240&ndash;T245 and Hills Gems E511B, from each snag's change history.">
+<style>
+
+:root{
+  --page:#eef0ee; --surface:#ffffff; --panel:#f7f8f7;
+  --ink:#14171a; --ink2:#4d545c; --muted:#858d95;
+  --line:#dcdfdc; --line2:#eaece9;
+  --c-qa:#8a5cc4; --c-mep:#2f6ea8; --c-cap:#2f6f4f; --c-proc:#c98a1e;
+  --warn:#a2373f;
+  /* chart hues, validated as a categorical set against the light surface */
+  --c-count:#2f6ea8; --c-del:#a2373f; --c-chg:#a8720f;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:34px 22px 90px}
+
+.top{padding-bottom:0;border-bottom:2px solid var(--ink);margin-bottom:22px}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.brand-logos{display:flex;justify-content:flex-end;align-items:center;gap:18px}
+.brand-logos img{display:block;width:auto;max-width:260px;height:auto;max-height:40px;object-fit:contain}
+.brand-logos img[alt="DAMAC"]{max-height:16px}
+.conxai-logo{display:block;width:auto;max-width:190px;height:auto;max-height:52px;object-fit:contain}
+.top-inner{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;justify-content:space-between}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  font-weight:700;margin:0 0 7px}
+h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:680}
+.subline{color:var(--ink2);font-size:13.5px;margin:9px 0 0;max-width:60ch}
+.provenance{text-align:right;font-size:12px;color:var(--muted);line-height:1.75;flex:none}
+.provenance b{color:var(--ink2);font-weight:600}
+
+.tabs{display:flex;gap:2px;margin:18px 0 -2px}
+.tab{display:block;padding:9px 16px 10px;font-size:13.5px;font-weight:600;color:var(--ink2);
+  text-decoration:none;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;
+  position:relative;top:2px}
+.tab:hover{color:var(--ink);background:rgba(255,255,255,.6)}
+.tab[aria-current]{background:var(--surface);color:var(--ink);border-color:var(--ink);
+  border-bottom:2px solid var(--surface)}
+.tab:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 22px}
+.subtab{display:block;padding:6px 12px;font-size:12.8px;font-weight:600;color:var(--ink2);
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.subtab:hover{color:var(--ink);border-color:var(--muted)}
+.subtab[aria-current="page"]{background:#dfe4e0;color:var(--ink);border-color:var(--ink2)}
+.subtab:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
+
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  margin-bottom:26px}
+.strip>div{background:var(--surface);padding:14px 16px}
+.strip .k{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);font-weight:650;line-height:1.35}
+.strip .v{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.strip .v .sm{font-size:14.5px;letter-spacing:-.01em;white-space:nowrap}
+.strip .s{display:block;font-size:11.6px;color:var(--ink2);margin-top:3px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;
+  margin-bottom:20px}
+.card-head{margin-bottom:14px}
+h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
+.card-sub{color:var(--ink2);font-size:12.8px;margin:5px 0 0}
+
+.warn{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;
+  margin-left:5px;border-radius:50%;background:var(--warn);color:#fff;font-size:9.5px;
+  font-weight:800;vertical-align:middle;cursor:help;position:relative}
+.warn:not([data-tip]){cursor:default}
+.warn[data-tip]:hover::after,.warn[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);
+  left:50%;transform:translateX(-50%);width:max-content;max-width:250px;text-align:left;
+  background:var(--ink);color:#fff;font-size:11.5px;font-weight:400;line-height:1.45;
+  padding:8px 10px;border-radius:7px;z-index:20;pointer-events:none}
+
+.notes{margin-top:26px;font-size:12.4px;color:var(--ink2);line-height:1.75}
+.notes h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  margin:0 0 8px;font-weight:700}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin-bottom:6px}
+.foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:11.8px;color:var(--muted);line-height:1.7}
+.foot a{color:var(--ink2)}
+
+@media (max-width:960px){
+  /* too narrow for folder tabs side by side: wrap them as one-line pills */
+  .tabs{flex-wrap:wrap;gap:6px;margin:14px 0 14px}
+  .tab{padding:7px 12px;font-size:12.5px;white-space:nowrap;top:0;
+    border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .tab[aria-current]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+}
+@media (max-width:720px){
+  .wrap{padding:24px 15px 70px}
+  h1{font-size:27px}
+  .provenance{text-align:left}
+  .brand-logos img[alt="DAMAC"]{max-height:14px}
+  .conxai-logo{max-width:140px}
+}
+@media print{
+  body{background:#fff} .tabs,.subtabs{display:none} .card{break-inside:avoid}
+}
+
+/* ---------------------------------------------- the review stats page --- */
+.sec-head{margin:30px 0 14px}
+.after{margin:12px 0 0;font-size:12.6px;color:var(--ink2)}
+.between{margin:16px 0 12px;font-size:12.6px;color:var(--ink2);max-width:82ch}
+
+.scope-cols{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:24px;align-items:start}
+.prose{font-size:12.9px;color:var(--ink2);line-height:1.65;max-width:72ch}
+.prose p{margin:0 0 11px}
+.prose h3{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  font-weight:700;margin:16px 0 5px}
+.prose .lede{color:var(--ink);font-weight:600}
+.prose b{color:var(--ink);font-weight:650}
+.eq{display:inline-block;font-size:12.2px;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line2);border-radius:7px;padding:7px 11px;margin-top:2px}
+
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:12px;color:var(--ink2);margin-bottom:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{color:var(--ink);font-weight:700}
+.sw{display:block;width:11px;height:11px;border-radius:2px}
+.sw.deleted,.seg.deleted{background:var(--c-del)}
+.sw.changed,.seg.changed{background:var(--c-chg)}
+.sw.untouched,.seg.untouched{background:var(--c-count)}
+
+.chart{margin-bottom:2px}
+.srow{display:flex;align-items:center;gap:12px;padding:5px 0}
+.sunit{flex:0 0 64px;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none}
+.sunit:hover{text-decoration:underline}
+.strack{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
+.sbar{display:flex;gap:2px;height:18px;min-width:2px}
+.seg{display:block;min-width:3px}
+.seg:first-child{border-radius:4px 0 0 4px}
+.seg:last-child{border-radius:0 4px 4px 0}
+.slab{font-size:12px;color:var(--ink2);font-weight:600;flex:none}
+.sout{flex:0 0 172px;display:flex;justify-content:flex-end;gap:12px;font-size:12.5px;
+  font-weight:700}
+.sout .o{min-width:44px;text-align:right}
+.o.deleted{color:var(--c-del)} .o.changed{color:var(--c-chg)} .o.untouched{color:var(--c-count)}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tblwrap.narrow{max-width:560px}
+table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
+.dt th,.dt td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line2);
+  white-space:nowrap;vertical-align:top}
+.dt td.wrap{white-space:normal}
+.dt thead th{background:var(--panel);font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--ink2);font-weight:700;border-bottom:1px solid var(--line)}
+.dt th.num,.dt td.num,.dt td.meter{text-align:right}
+.dt td.num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dt tbody th{font-weight:600;color:var(--ink)}
+.dt tbody tr:hover td{background:#fafbfa}
+.dt tfoot th,.dt tfoot td{background:var(--panel);font-weight:700;border-bottom:none;
+  border-top:1px solid var(--line)}
+.dt .sub{display:block;font-size:10.8px;font-weight:500;color:var(--muted);
+  font-family:ui-sans-serif,system-ui,sans-serif}
+.dt th.wide{min-width:132px}
+
+.meter{min-width:132px}
+.mtrack{display:block;height:8px;border-radius:4px;background:var(--surface);
+  border:1px solid var(--line2);overflow:hidden;margin-bottom:4px}
+.dt tfoot .mtrack{background:var(--surface)}
+.mtrack i{display:block;height:100%;background:var(--c-chg);border-radius:4px;min-width:2px}
+.mval{font-size:12.6px;font-weight:700}
+
+.exgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:20px}
+.card.ex{margin-bottom:0;padding:16px}
+.ex-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:13px}
+.ex-head h3{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em}
+.ex-tag{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--c-chg);background:#fdf5e6;border:1px solid #f0e0bd;border-radius:5px;
+  padding:2px 7px;flex:none}
+.ex-photo{display:block;border-radius:8px;overflow:hidden;border:1px solid var(--line2);
+  margin-bottom:13px;background:var(--panel)}
+.ex-photo img{display:block;width:100%;height:330px;object-fit:contain}
+.ex-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ex-side{border:1px solid var(--line2);border-radius:9px;padding:0 11px 10px;
+  border-top:3px solid var(--line);background:var(--panel)}
+.ex-side.is-ai{border-top-color:var(--c-count)}
+.ex-side.is-man{border-top-color:var(--c-chg);background:var(--surface)}
+.ex-side h4{font-size:11px;margin:0;padding:10px 0 8px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--line2)}
+.ex-dl{margin:0}
+.ex-f{padding:7px 0;border-top:1px solid #f2f3f2}
+.ex-f:first-child{border-top:none}
+.ex-f dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+  font-weight:650}
+.ex-f dd{margin:2px 0 0;font-size:12.4px;color:var(--ink2);line-height:1.45;white-space:normal}
+.ex-f.is-diff{margin:0 -11px;padding:7px 8px 7px 11px;border-left:3px solid var(--c-chg);
+  background:#fdf7ec}
+.ex-f.is-diff dd{color:var(--ink);font-weight:600}
+
+@media (max-width:900px){
+  .scope-cols{grid-template-columns:1fr}
+  .tblwrap.narrow{max-width:none}
+}
+@media (max-width:720px){
+  .srow{flex-wrap:wrap;gap:8px}
+  .sunit{flex:0 0 auto}
+  .sout{flex:0 0 auto;justify-content:flex-start}
+  .exgrid{grid-template-columns:1fr}
+  .ex-cols{grid-template-columns:1fr}
+}
+
+.ex-who{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.mtrack i.del{background:var(--c-del)}
+/* All changes: one tint per group, accepted to deleted */
+.dt.adj .g-accepted{background:#c6e7cd} .dt.adj .g-minor{background:#e8f5ea}
+.dt.adj .g-major{background:#fcefbf} .dt.adj .g-deleted{background:#f6d2d5}
+.dt.adj .sub{color:var(--ink2)}
+/* Change details: the cards below All changes, under one heading ruled like the masthead */
+.part-head{margin:34px 0 18px;padding-top:16px;border-top:2px solid var(--ink)}
+.part-head h2{font-size:24px;letter-spacing:-.02em;font-weight:680}
+/* Performance improvements: two bars per field, August (light blue) over September
+   (light orange), shares on one axis. Both are under 3:1 on white, so every bar carries its value */
+.sw.fc-now,.fc-bar i.now{background:#ec9a4e} .sw.fc-old,.fc-bar i.old{background:#6fa8e0}
+.fcmp{max-width:880px}
+.fc-row{display:grid;grid-template-columns:150px 1fr 88px;column-gap:14px;align-items:center}
+.fc-lab{font-size:12.8px;font-weight:600;color:var(--ink)}
+.fc-lab .sub{display:block;font-size:10.8px;font-weight:500;color:var(--muted)}
+.fc-track{padding:6px 0;background:linear-gradient(to left,var(--line2) 1px,transparent 1px),
+  linear-gradient(to right,var(--line2) 1px,transparent 1px) 0 0/var(--step,25%) 100%}
+.fc-bar{display:flex;align-items:center;gap:7px;height:13px}
+.fc-bar+.fc-bar{margin-top:2px}
+.fc-bar i{display:block;flex:none;height:13px;border-radius:0 4px 4px 0;min-width:0}
+.fc-bar i:hover{filter:brightness(.9)}
+.fc-val{font-size:11.6px;font-weight:600;color:var(--ink2)}
+.fc-diff{text-align:right;font-size:12.6px;font-weight:700;color:var(--ink)}
+.fc-any{margin-top:6px;border-top:1px solid var(--line)}
+/* Accepted unchanged: its own section, in the All changes table's green */
+.fc-ok{max-width:880px;margin-top:18px;padding:12px 14px 6px;background:#e2f3e5;
+  border:1px solid #c6e7cd;border-left:4px solid #8fcf9b;border-radius:10px}
+.fc-ok h3{margin:0;font-size:13.5px;font-weight:700;color:var(--ink)}
+.fc-ok>p{margin:2px 0 8px;font-size:12.4px;color:var(--ink2)}
+.fc-head span{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);
+  font-weight:700;padding-bottom:6px}
+.fc-ticks{position:relative;height:18px;font-size:11px;color:var(--muted)}
+.fc-ticks span{position:absolute;top:3px;transform:translateX(-50%)}
+.fc-ticks span:first-child{transform:none} .fc-ticks span:last-child{transform:translateX(-100%)}
+.sunit{flex:0 0 235px}
+@media (min-width:901px){.scope-cols{grid-template-columns:minmax(320px,400px) 1fr}}
+@media (max-width:720px){.sunit{flex:0 0 auto}
+  .fc-row{grid-template-columns:78px 1fr 68px;column-gap:8px}
+  .fc-head span{font-size:10px;letter-spacing:.02em} .fc-ticks span.odd{display:none}
+  .fc-ticks span:last-child{transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand-row">
+    <div class="brand-logos" aria-label="Project and technology logos">
+      <img src="assets/damac.png" alt="DAMAC">
+    </div>
+    <img class="conxai-logo" src="assets/conxai.png" alt="Conxai">
+  </div>
+  <div class="top-inner">
+    <div>
+      <p class="eyebrow">DAMAC &times; CONXAI snagging pilot</p>
+      <h1>Review Stats</h1>
+      <p class="subline">Across six units, 316 of the 1,672 AI-generated material snags were deleted (18.9%), 138 were changed (8.3%), and 1,218 had no change (72.8%). Separately, the priority changed on 247 (14.8%) and the trade on 12 (0.7%).</p>
+    </div>
+    <div class="provenance">Source <b>QA/QC change history</b><br>Units <b>6</b> &middot; Read <b>2026-10-28</b><br>Generated <b>22 Dec 2026</b></div>
+  </div>
+  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Activity tracker</a><a class="tab" href="review-timelines.html" aria-current="true">Archive</a></nav>
+</header>
+<nav class="subtabs" aria-label="Archive"><a class="subtab" href="review-timelines.html" aria-current="page">Review Stats</a><a class="subtab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="subtab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="subtab" href="time-motion-part3.html">Pilot time and motion – latest</a><a class="subtab" href="performance-review.html">Performance review</a><a class="subtab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="subtab" href="review-stats.html">Archived Review Stats</a><a class="subtab" href="activity-logs.html">Archived activities</a></nav>
+
+<div class="strip"><div><span class="k">Units reviewed</span><span class="v mono">6</span><span class="s">in this report</span></div><div><span class="k">AI material snags</span><span class="v mono">1,672</span><span class="s">every figure counts over these</span></div><div><span class="k">Deleted</span><span class="v mono">316</span><span class="s">18.9%, removed from the board</span></div><div><span class="k">Changed</span><span class="v mono">138</span><span class="s">8.3%, kept but edited</span></div><div><span class="k">No change</span><span class="v mono">1,218</span><span class="s">72.8%, apart from priority or trade</span></div><div><span class="k">AI non-material snags</span><span class="v mono">1,141</span><span class="s">2 switched from material by the review</span></div></div>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Scope</h2>
+    <p class="card-sub">For each unit, how many of the snags were deleted, how many were changed, and how many had no change. It covers the snags generated by AI (Created by &ldquo;Auto&rdquo;) on five Lagoons &ndash; Ibiza units and one Hills &ndash; Gems unit.</p>
+  </div>
+  <div class="scope-cols">
+    <div class="tblwrap narrow">
+      <table class="dt">
+        <thead><tr><th>Unit</th><th class="num">Material snags</th></tr></thead>
+        <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td></tr></tbody>
+        <tfoot><tr><th class="mono">Total</th>
+          <td class="num">1,672</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="prose">
+      <p class="lede">Every figure in this report is counted over the 1,672 AI-generated material snags only. The 718 snags added by hand are left out.</p>
+      <h3>What each term means</h3>
+      <p>Every material snag has exactly one outcome: it was deleted, it was changed (its description or type was edited, or it was switched to non-material), or it had no change. Priority and trade changes are counted separately, so a snag whose only change was its priority or trade counts as no change. Only changes made by the review team (<b>MM</b> and <b>HA</b>) count, and each snag is judged on where it ended up compared with how it was issued, so edits that were later undone do not count.</p>
+      <h3>The denominator</h3>
+      <p>Every percentage in this report uses the same denominator: the <b>material snags issued for that unit</b>. That includes the 2 snags the review switched to non-material. The other 1,139 non-material snags sit outside it.</p>
+      <p class="eq mono">316 deleted + 138 changed + 1,218 no change
+        = 1,672</p>
+    </div>
+  </div>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Review summary</h2>
+    <p class="card-sub">Bar length is the unit's material snag count, split into the three
+    outcomes. Changed means the description or type was edited, or the snag was switched to non-material. Priority and trade changes are shown separately, under Change details below. Unit names link through to pilot time and motion.</p>
+  </div>
+  <div class="legend"><span><i class="sw deleted"></i>Deleted <b class="mono">316</b></span><span><i class="sw changed"></i>Changed <b class="mono">138</b></span><span><i class="sw untouched"></i>No change <b class="mono">1,218</b></span></div>
+  <div class="chart">
+    <div class="srow">
+      <a class="sunit mono" href="time-motion-ibiza.html#Ibiza-T240" title="Open Ibiza - T240 (Matterport) in pilot time and motion">Ibiza - T240 (Matterport)</a>
+      <div class="strack">
+        <div class="sbar" style="width:98.677%"><i class="seg deleted" style="flex:29" title="Ibiza - T240 (Matterport): 29 deleted (7.8%)"></i><i class="seg changed" style="flex:38" title="Ibiza - T240 (Matterport): 38 changed (10.2%)"></i><i class="seg untouched" style="flex:306" title="Ibiza - T240 (Matterport): 306 no change (82.0%)"></i></div>
+        <span class="slab mono">373</span>
+      </div>
+      <div class="sout">
+        <span class="o deleted mono">29</span>
+        <span class="o changed mono">38</span>
+        <span class="o untouched mono">306</span>
+      </div>
+    </div>
+    <div class="srow">
+      <a class="sunit mono" href="time-motion-ibiza.html#Ibiza-T241" title="Open Ibiza - T241 (iGUIDE) in pilot time and motion">Ibiza - T241 (iGUIDE)</a>
+      <div class="strack">
+        <div class="sbar" style="width:34.921%"><i class="seg deleted" style="flex:38" title="Ibiza - T241 (iGUIDE): 38 deleted (28.8%)"></i><i class="seg changed" style="flex:25" title="Ibiza - T241 (iGUIDE): 25 changed (18.9%)"></i><i class="seg untouched" style="flex:69" title="Ibiza - T241 (iGUIDE): 69 no change (52.3%)"></i></div>
+        <span class="slab mono">132</span>
+      </div>
+      <div class="sout">
+        <span class="o deleted mono">38</span>
+        <span class="o changed mono">25</span>
+        <span class="o untouched mono">69</span>
+      </div>
+    </div>
+    <div class="srow">
+      <a class="sunit mono" href="time-motion-ibiza.html#Ibiza-T242" title="Open Ibiza - T242 (Matterport) in pilot time and motion">Ibiza - T242 (Matterport)</a>
+      <div class="strack">
+        <div class="sbar" style="width:54.233%"><i class="seg deleted" style="flex:49" title="Ibiza - T242 (Matterport): 49 deleted (23.9%)"></i><i class="seg changed" style="flex:19" title="Ibiza - T242 (Matterport): 19 changed (9.3%)"></i><i class="seg untouched" style="flex:137" title="Ibiza - T242 (Matterport): 137 no change (66.8%)"></i></div>
+        <span class="slab mono">205</span>
+      </div>
+      <div class="sout">
+        <span class="o deleted mono">49</span>
+        <span class="o changed mono">19</span>
+        <span class="o untouched mono">137</span>
+      </div>
+    </div>
+    <div class="srow">
+      <a class="sunit mono" href="time-motion-ibiza.html#Ibiza-T243" title="Open Ibiza - T243 (Matterport) in pilot time and motion">Ibiza - T243 (Matterport)</a>
+      <div class="strack">
+        <div class="sbar" style="width:57.672%"><i class="seg deleted" style="flex:41" title="Ibiza - T243 (Matterport): 41 deleted (18.8%)"></i><i class="seg changed" style="flex:30" title="Ibiza - T243 (Matterport): 30 changed (13.8%)"></i><i class="seg untouched" style="flex:147" title="Ibiza - T243 (Matterport): 147 no change (67.4%)"></i></div>
+        <span class="slab mono">218</span>
+      </div>
+      <div class="sout">
+        <span class="o deleted mono">41</span>
+        <span class="o changed mono">30</span>
+        <span class="o untouched mono">147</span>
+      </div>
+    </div>
+    <div class="srow">
+      <a class="sunit mono" href="time-motion-ibiza.html#Ibiza-T245" title="Open Ibiza - T245 (Matterport) in pilot time and motion">Ibiza - T245 (Matterport)</a>
+      <div class="strack">
+        <div class="sbar" style="width:100.000%"><i class="seg deleted" style="flex:28" title="Ibiza - T245 (Matterport): 28 deleted (7.4%)"></i><i class="seg changed" style="flex:10" title="Ibiza - T245 (Matterport): 10 changed (2.6%)"></i><i class="seg untouched" style="flex:340" title="Ibiza - T245 (Matterport): 340 no change (89.9%)"></i></div>
+        <span class="slab mono">378</span>
+      </div>
+      <div class="sout">
+        <span class="o deleted mono">28</span>
+        <span class="o changed mono">10</span>
+        <span class="o untouched mono">340</span>
+      </div>
+    </div>
+    <div class="srow">
+      <a class="sunit mono" href="time-motion-gems.html#Gems-E511B" title="Open Hills Gems - E511B (Matterport) in pilot time and motion">Hills Gems - E511B (Matterport)</a>
+      <div class="strack">
+        <div class="sbar" style="width:96.825%"><i class="seg deleted" style="flex:131" title="Hills Gems - E511B (Matterport): 131 deleted (35.8%)"></i><i class="seg changed" style="flex:16" title="Hills Gems - E511B (Matterport): 16 changed (4.4%)"></i><i class="seg untouched" style="flex:219" title="Hills Gems - E511B (Matterport): 219 no change (59.8%)"></i></div>
+        <span class="slab mono">366</span>
+      </div>
+      <div class="sout">
+        <span class="o deleted mono">131</span>
+        <span class="o changed mono">16</span>
+        <span class="o untouched mono">219</span>
+      </div>
+    </div></div>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Performance improvements</h2>
+    <p class="card-sub">Comparison of AI snagging review statistics between August and September Matterport captures</p>
+  </div>
+  <div class="legend">
+    <span><i class="sw fc-old"></i>August version (Malta units)</span>
+    <span><i class="sw fc-now"></i>September version (Ibiza units)</span>
+  </div>
+  <div class="fcmp" style="--step:25.0000%">
+    <div class="fc-row fc-head"><span></span><span>Share of material snags</span><span class="fc-diff">Percentage improvement</span></div>
+    <div class="fc-row">
+      <span class="fc-lab">Priority</span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:55.68%" title="August version (Malta units): 290 of 1,302 snags (22.3%)"></i><span class="fc-val mono">22.3%</span></div><div class="fc-bar"><i class="now" style="width:33.43%" title="September version (Ibiza units): 157 of 1,174 snags (13.4%)"></i><span class="fc-val mono">13.4%</span></div></div>
+      <span class="fc-diff mono">+40%</span>
+    </div>
+    <div class="fc-row">
+      <span class="fc-lab">Description</span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:36.29%" title="August version (Malta units): 189 of 1,302 snags (14.5%)"></i><span class="fc-val mono">14.5%</span></div><div class="fc-bar"><i class="now" style="width:20.23%" title="September version (Ibiza units): 95 of 1,174 snags (8.1%)"></i><span class="fc-val mono">8.1%</span></div></div>
+      <span class="fc-diff mono">+44%</span>
+    </div>
+    <div class="fc-row">
+      <span class="fc-lab">Trade</span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:1.34%" title="August version (Malta units): 7 of 1,302 snags (0.5%)"></i><span class="fc-val mono">0.5%</span></div><div class="fc-bar"><i class="now" style="width:2.13%" title="September version (Ibiza units): 10 of 1,174 snags (0.9%)"></i><span class="fc-val mono">0.9%</span></div></div>
+      <span class="fc-diff mono"><span title="Not enough data: 10 or fewer snags a side">&mdash;</span></span>
+    </div>
+    <div class="fc-row">
+      <span class="fc-lab">Location</span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:0.38%" title="August version (Malta units): 2 of 1,302 snags (0.2%)"></i><span class="fc-val mono">0.2%</span></div><div class="fc-bar"><i class="now" style="width:0.00%" title="September version (Ibiza units): 0 of 1,174 snags (0.0%)"></i><span class="fc-val mono">0.0%</span></div></div>
+      <span class="fc-diff mono"><span title="Not enough data: 10 or fewer snags a side">&mdash;</span></span>
+    </div>
+    <div class="fc-row">
+      <span class="fc-lab">Photo</span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:0.38%" title="August version (Malta units): 2 of 1,302 snags (0.2%)"></i><span class="fc-val mono">0.2%</span></div><div class="fc-bar"><i class="now" style="width:0.00%" title="September version (Ibiza units): 0 of 1,174 snags (0.0%)"></i><span class="fc-val mono">0.0%</span></div></div>
+      <span class="fc-diff mono"><span title="Not enough data: 10 or fewer snags a side">&mdash;</span></span>
+    </div>
+    <div class="fc-row fc-any">
+      <span class="fc-lab">Any field<span class="sub">one or more fields</span></span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:80.45%" title="August version (Malta units): 419 of 1,302 snags (32.2%)"></i><span class="fc-val mono">32.2%</span></div><div class="fc-bar"><i class="now" style="width:45.57%" title="September version (Ibiza units): 214 of 1,174 snags (18.2%)"></i><span class="fc-val mono">18.2%</span></div></div>
+      <span class="fc-diff mono">+43%</span>
+    </div>
+    <div class="fc-row">
+      <span class="fc-lab">Deleted<span class="sub">removed from the board</span></span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:87.37%" title="August version (Malta units): 455 of 1,302 snags (34.9%)"></i><span class="fc-val mono">34.9%</span></div><div class="fc-bar"><i class="now" style="width:31.30%" title="September version (Ibiza units): 147 of 1,174 snags (12.5%)"></i><span class="fc-val mono">12.5%</span></div></div>
+      <span class="fc-diff mono">+64%</span>
+    </div>
+    <div class="fc-row fc-axis"><span></span><div class="fc-ticks"><span style="left:0%">0%</span><span class=odd style="left:25%">10%</span><span style="left:50%">20%</span><span class=odd style="left:75%">30%</span><span style="left:100%">40%</span></div><span></span></div>
+  </div>
+  <section class="fc-ok">
+    <h3>Accepted unchanged</h3>
+    <p>Snags the review kept with nothing changed, on its own scale.</p>
+    <div class="fcmp" style="--step:12.5000%">
+    <div class="fc-row fc-head"><span></span><span>Share of material snags</span><span class="fc-diff">Percentage improvement</span></div>
+    <div class="fc-row">
+      <span class="fc-lab">Unchanged<span class="sub">kept, nothing changed</span></span>
+      <div class="fc-track"><div class="fc-bar"><i class="old" style="width:41.09%" title="August version (Malta units): 428 of 1,302 snags (32.9%)"></i><span class="fc-val mono">32.9%</span></div><div class="fc-bar"><i class="now" style="width:86.35%" title="September version (Ibiza units): 811 of 1,174 snags (69.1%)"></i><span class="fc-val mono">69.1%</span></div></div>
+      <span class="fc-diff mono">+110%</span>
+    </div>
+    <div class="fc-row fc-axis"><span></span><div class="fc-ticks"><span style="left:0%">0%</span><span class=odd style="left:12%">10%</span><span style="left:25%">20%</span><span class=odd style="left:38%">30%</span><span style="left:50%">40%</span><span class=odd style="left:62%">50%</span><span style="left:75%">60%</span><span class=odd style="left:88%">70%</span><span style="left:100%">80%</span></div><span></span></div>
+  </div>
+  </section>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>All changes</h2>
+    <p class="card-sub">Every material snag falls into exactly one of four groups, by how much the review changed it. Unlike the Review summary above, a priority or trade change counts here.</p>
+  </div>
+  <div class="tblwrap narrow">
+    <table class="dt adj">
+      <thead><tr><th>Group</th><th>What it records</th></tr></thead>
+      <tbody>
+      <tr><th class="g-accepted">Accepted as is</th><td class="wrap">Kept with no change by the review team in any category</td></tr>
+      <tr><th class="g-minor">Minor adjustment</th><td class="wrap">Only a priority change, or only a description adjustment of 4 words or fewer</td></tr>
+      <tr><th class="g-major">Major adjustment</th><td class="wrap">Any other change (trade, type, a description adjustment of 5 words or more, or a switch to non-material), or a combination of changes, such as a priority change with a description adjustment of 4 words or fewer</td></tr>
+      <tr><th class="g-deleted">Deleted</th><td class="wrap">Removed from the board</td></tr></tbody>
+    </table>
+  </div>
+  <p class="between">Each cell is the number of snags in that group, with its share of the unit's material snags in brackets. The four groups add up to the unit's material snags.</p>
+  <div class="tblwrap">
+    <table class="dt adj">
+      <thead><tr><th>Unit</th><th class="num">Material</th><th class="num g-accepted">Accepted as is</th><th class="num g-minor">Minor adjustment</th><th class="num g-major">Major adjustment</th><th class="num g-deleted">Deleted</th></tr></thead>
+      <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td>
+        <td class="num g-accepted">304<span class="sub">81.5%</span></td><td class="num g-minor">2<span class="sub">0.5%</span></td><td class="num g-major">38<span class="sub">10.2%</span></td><td class="num g-deleted">29<span class="sub">7.8%</span></td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td>
+        <td class="num g-accepted">23<span class="sub">17.4%</span></td><td class="num g-minor">52<span class="sub">39.4%</span></td><td class="num g-major">19<span class="sub">14.4%</span></td><td class="num g-deleted">38<span class="sub">28.8%</span></td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td>
+        <td class="num g-accepted">96<span class="sub">46.8%</span></td><td class="num g-minor">48<span class="sub">23.4%</span></td><td class="num g-major">12<span class="sub">5.9%</span></td><td class="num g-deleted">49<span class="sub">23.9%</span></td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td>
+        <td class="num g-accepted">126<span class="sub">57.8%</span></td><td class="num g-minor">29<span class="sub">13.3%</span></td><td class="num g-major">22<span class="sub">10.1%</span></td><td class="num g-deleted">41<span class="sub">18.8%</span></td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td>
+        <td class="num g-accepted">285<span class="sub">75.4%</span></td><td class="num g-minor">59<span class="sub">15.6%</span></td><td class="num g-major">6<span class="sub">1.6%</span></td><td class="num g-deleted">28<span class="sub">7.4%</span></td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td>
+        <td class="num g-accepted">193<span class="sub">52.7%</span></td><td class="num g-minor">29<span class="sub">7.9%</span></td><td class="num g-major">13<span class="sub">3.6%</span></td><td class="num g-deleted">131<span class="sub">35.8%</span></td></tr></tbody>
+      <tfoot>
+      <tr><th class="mono">Total</th>
+        <td class="num">1,672</td>
+        <td class="num g-accepted">1,027<span class="sub">61.4%</span></td><td class="num g-minor">219<span class="sub">13.1%</span></td><td class="num g-major">110<span class="sub">6.6%</span></td><td class="num g-deleted">316<span class="sub">18.9%</span></td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">Of the 219 minor adjustments, 191 changed only the priority and 28 only the description. The 12 snags with both a priority change and a description adjustment of 4 words or fewer are major adjustments.</p>
+</article>
+
+<section class="part" aria-labelledby="change-details">
+<div class="part-head">
+  <h2 id="change-details">Change details</h2>
+  <p class="card-sub">Each kind of change unit by unit: deletions, priority and trade changes, the review's change categories, the archived page's fields, who made each change, and worked examples.</p>
+</div>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Deletions</h2>
+    <p class="card-sub">Snags removed from the board, as a share of material snags.</p>
+  </div>
+  <div class="tblwrap">
+    <table class="dt">
+      <thead><tr><th>Unit</th><th class="num">Material</th><th class="num">Deleted</th>
+        <th class="num wide">% deleted</th></tr></thead>
+      <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td>
+        <td class="num">29</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:7.77%"
+            title="Ibiza - T240 (Matterport): 29 of 373 snags deleted"></i></span>
+          <span class="mval mono">7.8%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td>
+        <td class="num">38</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:28.79%"
+            title="Ibiza - T241 (iGUIDE): 38 of 132 snags deleted"></i></span>
+          <span class="mval mono">28.8%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td>
+        <td class="num">49</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:23.90%"
+            title="Ibiza - T242 (Matterport): 49 of 205 snags deleted"></i></span>
+          <span class="mval mono">23.9%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td>
+        <td class="num">41</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:18.81%"
+            title="Ibiza - T243 (Matterport): 41 of 218 snags deleted"></i></span>
+          <span class="mval mono">18.8%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td>
+        <td class="num">28</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:7.41%"
+            title="Ibiza - T245 (Matterport): 28 of 378 snags deleted"></i></span>
+          <span class="mval mono">7.4%</span>
+        </td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td>
+        <td class="num">131</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:35.79%"
+            title="Hills Gems - E511B (Matterport): 131 of 366 snags deleted"></i></span>
+          <span class="mval mono">35.8%</span>
+        </td></tr></tbody>
+      <tfoot><tr><th class="mono">Total</th>
+        <td class="num">1,672</td>
+        <td class="num">316</td>
+        <td class="meter">
+          <span class="mtrack"><i class="del" style="width:18.90%"
+            title="Total: 316 of 1,672 snags deleted"></i></span>
+          <span class="mval mono">18.9%</span>
+        </td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">The rate ranges from 7.4% on Ibiza - T245 (Matterport) to 35.8% on Hills Gems - E511B (Matterport).</p>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Priority changes</h2>
+    <p class="card-sub">Snags whose priority the review changed, as a share of material snags.</p>
+  </div>
+  <div class="tblwrap">
+    <table class="dt">
+      <thead><tr><th>Unit</th><th class="num">Material</th><th class="num">Priority changed</th>
+        <th class="num wide">% changed</th></tr></thead>
+      <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td>
+        <td class="num">19</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:5.09%"
+            title="Ibiza - T240 (Matterport): 19 of 373 snags with a priority change"></i></span>
+          <span class="mval mono">5.1%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td>
+        <td class="num">56</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:42.42%"
+            title="Ibiza - T241 (iGUIDE): 56 of 132 snags with a priority change"></i></span>
+          <span class="mval mono">42.4%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td>
+        <td class="num">48</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:23.41%"
+            title="Ibiza - T242 (Matterport): 48 of 205 snags with a priority change"></i></span>
+          <span class="mval mono">23.4%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td>
+        <td class="num">32</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:14.68%"
+            title="Ibiza - T243 (Matterport): 32 of 218 snags with a priority change"></i></span>
+          <span class="mval mono">14.7%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td>
+        <td class="num">58</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:15.34%"
+            title="Ibiza - T245 (Matterport): 58 of 378 snags with a priority change"></i></span>
+          <span class="mval mono">15.3%</span>
+        </td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td>
+        <td class="num">34</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:9.29%"
+            title="Hills Gems - E511B (Matterport): 34 of 366 snags with a priority change"></i></span>
+          <span class="mval mono">9.3%</span>
+        </td></tr></tbody>
+      <tfoot><tr><th class="mono">Total</th>
+        <td class="num">1,672</td>
+        <td class="num">247</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:14.77%"
+            title="Total: 247 of 1,672 snags with a priority change"></i></span>
+          <span class="mval mono">14.8%</span>
+        </td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">The rate ranges from 5.1% on Ibiza - T240 (Matterport) to 42.4% on Ibiza - T241 (iGUIDE). Of the 247, 236 lowered the priority and 11 raised it: medium → low (213), high → low (15), high → medium (8), medium → high (5), low → medium (5), low → high (1).</p>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Trade changes</h2>
+    <p class="card-sub">Snags moved to a different trade by the review, as a share of material snags.</p>
+  </div>
+  <div class="tblwrap">
+    <table class="dt">
+      <thead><tr><th>Unit</th><th class="num">Material</th><th class="num">Trade changed</th>
+        <th class="num wide">% changed</th></tr></thead>
+      <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td>
+        <td class="num">6</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:1.61%"
+            title="Ibiza - T240 (Matterport): 6 of 373 snags with a trade change"></i></span>
+          <span class="mval mono">1.6%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td>
+        <td class="num">0</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:0.00%"
+            title="Ibiza - T241 (iGUIDE): 0 of 132 snags with a trade change"></i></span>
+          <span class="mval mono">0.0%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td>
+        <td class="num">1</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:0.49%"
+            title="Ibiza - T242 (Matterport): 1 of 205 snags with a trade change"></i></span>
+          <span class="mval mono">0.5%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td>
+        <td class="num">0</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:0.00%"
+            title="Ibiza - T243 (Matterport): 0 of 218 snags with a trade change"></i></span>
+          <span class="mval mono">0.0%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td>
+        <td class="num">3</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:0.79%"
+            title="Ibiza - T245 (Matterport): 3 of 378 snags with a trade change"></i></span>
+          <span class="mval mono">0.8%</span>
+        </td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td>
+        <td class="num">2</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:0.55%"
+            title="Hills Gems - E511B (Matterport): 2 of 366 snags with a trade change"></i></span>
+          <span class="mval mono">0.5%</span>
+        </td></tr></tbody>
+      <tfoot><tr><th class="mono">Total</th>
+        <td class="num">1,672</td>
+        <td class="num">12</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:0.72%"
+            title="Total: 12 of 1,672 snags with a trade change"></i></span>
+          <span class="mval mono">0.7%</span>
+        </td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">The rate ranges from 0.0% on Ibiza - T241 (iGUIDE) to 1.6% on Ibiza - T240 (Matterport). The moves were Architectural → Joinery (3), Joinery → Aluminum (3), MEP → Civil (2), Civil → Aluminum (2), Civil → MEP (1), Architectural → Aluminum (1).</p>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Changes by category</h2>
+    <p class="card-sub">Every change to a kept snag's description or type, and every switch to non-material, falls into one of four categories. Priority and trade changes are shown in their own tables above.</p>
+  </div>
+  <div class="tblwrap narrow">
+    <table class="dt">
+      <thead><tr><th>Category</th><th>What it records</th></tr></thead>
+      <tbody>
+      <tr><th>Material → non-material</th><td class="wrap">Switched from a material snag to a non-material one</td></tr>
+      <tr><th>Type update</th><td class="wrap">The Type part of the description changed, e.g. Wall - Stains → Door leaf</td></tr>
+      <tr><th>Large description</th><td class="wrap">5 or more words of the title or detail changed, or the title replaced outright</td></tr>
+      <tr><th>Small description</th><td class="wrap">1 to 4 words of the title or detail changed</td></tr></tbody>
+    </table>
+  </div>
+  <p class="between">A snag gets at most one of the three description categories: a type update outranks a large description update, which outranks a small one. Each cell is the number of snags in that category, with its share of the unit's material snags in brackets. The last column is the share of the unit's snags changed in any of these four categories (i.e. one category or more).</p>
+  <div class="tblwrap">
+    <table class="dt">
+      <thead><tr><th>Unit</th><th class="num">Material</th><th class="num">Material → non-material</th><th class="num">Type update</th><th class="num">Large description</th><th class="num">Small description</th>
+        <th class="num">Changed</th><th class="num wide">% snags changed</th></tr></thead>
+      <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td>
+        <td class="num">2<span class="sub">0.5%</span></td><td class="num">7<span class="sub">1.9%</span></td><td class="num">25<span class="sub">6.7%</span></td><td class="num">4<span class="sub">1.1%</span></td>
+        <td class="num">38</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:10.19%"
+            title="Ibiza - T240 (Matterport): 38 of 373 snags changed"></i></span>
+          <span class="mval mono">10.2%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td>
+        <td class="num">0</td><td class="num">0</td><td class="num">17<span class="sub">12.9%</span></td><td class="num">8<span class="sub">6.1%</span></td>
+        <td class="num">25</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:18.94%"
+            title="Ibiza - T241 (iGUIDE): 25 of 132 snags changed"></i></span>
+          <span class="mval mono">18.9%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td>
+        <td class="num">0</td><td class="num">1<span class="sub">0.5%</span></td><td class="num">10<span class="sub">4.9%</span></td><td class="num">8<span class="sub">3.9%</span></td>
+        <td class="num">19</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:9.27%"
+            title="Ibiza - T242 (Matterport): 19 of 205 snags changed"></i></span>
+          <span class="mval mono">9.3%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td>
+        <td class="num">0</td><td class="num">0</td><td class="num">20<span class="sub">9.2%</span></td><td class="num">10<span class="sub">4.6%</span></td>
+        <td class="num">30</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:13.76%"
+            title="Ibiza - T243 (Matterport): 30 of 218 snags changed"></i></span>
+          <span class="mval mono">13.8%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td>
+        <td class="num">0</td><td class="num">3<span class="sub">0.8%</span></td><td class="num">3<span class="sub">0.8%</span></td><td class="num">4<span class="sub">1.1%</span></td>
+        <td class="num">10</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:2.65%"
+            title="Ibiza - T245 (Matterport): 10 of 378 snags changed"></i></span>
+          <span class="mval mono">2.6%</span>
+        </td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td>
+        <td class="num">0</td><td class="num">0</td><td class="num">9<span class="sub">2.5%</span></td><td class="num">7<span class="sub">1.9%</span></td>
+        <td class="num">16</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:4.37%"
+            title="Hills Gems - E511B (Matterport): 16 of 366 snags changed"></i></span>
+          <span class="mval mono">4.4%</span>
+        </td></tr></tbody>
+      <tfoot>
+      <tr><th class="mono">Total</th>
+        <td class="num">1,672</td>
+        <td class="num">2<span class="sub">0.1%</span></td><td class="num">11<span class="sub">0.7%</span></td><td class="num">84<span class="sub">5.0%</span></td><td class="num">41<span class="sub">2.5%</span></td>
+        <td class="num">138</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:8.25%"
+            title="Total: 138 of 1,672 snags changed"></i></span>
+          <span class="mval mono">8.3%</span>
+        </td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">A snag can change in more than one category, so the category columns sum to more than the changed column.</p>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Changes by field</h2>
+    <p class="card-sub">The change history records which field was edited. As on the archived Review Stats page, the five fields counted are:</p>
+  </div>
+  <div class="tblwrap narrow">
+    <table class="dt">
+      <thead><tr><th>Field</th><th>What it records</th></tr></thead>
+      <tbody>
+      <tr><th>Priority</th><td class="wrap">Urgency of the defect: low, medium or high</td></tr>
+      <tr><th>Description</th><td class="wrap">The written text of the defect, including its type</td></tr>
+      <tr><th>Trade</th><td class="wrap">Responsible discipline: Civil, MEP, Joinery, Aluminium</td></tr>
+      <tr><th>Location</th><td class="wrap">Where in the unit the defect sits</td></tr>
+      <tr><th>Photo</th><td class="wrap">The attached evidence image</td></tr></tbody>
+    </table>
+  </div>
+  <p class="between">Each cell is the number of snags on which that field was changed, with its share of the unit's material snags in brackets. The last column is the share of the unit's snags changed in any field at all (i.e. one field or more). These are the archived page's rules, so a priority or trade change counts as a change here.</p>
+  <div class="tblwrap">
+    <table class="dt">
+      <thead><tr><th>Unit</th><th class="num">Material</th><th class="num">Priority</th><th class="num">Description</th><th class="num">Trade</th><th class="num">Location</th><th class="num">Photo</th>
+        <th class="num">Changed</th><th class="num wide">% snags changed</th></tr></thead>
+      <tbody>
+      <tr><th class="mono">Ibiza - T240 (Matterport)</th>
+        <td class="num">373</td>
+        <td class="num">19<span class="sub">5.1%</span></td><td class="num">36<span class="sub">9.7%</span></td><td class="num">6<span class="sub">1.6%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">38</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:10.19%"
+            title="Ibiza - T240 (Matterport): 38 of 373 snags changed"></i></span>
+          <span class="mval mono">10.2%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T241 (iGUIDE)</th>
+        <td class="num">132</td>
+        <td class="num">56<span class="sub">42.4%</span></td><td class="num">25<span class="sub">18.9%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">71</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:53.79%"
+            title="Ibiza - T241 (iGUIDE): 71 of 132 snags changed"></i></span>
+          <span class="mval mono">53.8%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T242 (Matterport)</th>
+        <td class="num">205</td>
+        <td class="num">48<span class="sub">23.4%</span></td><td class="num">19<span class="sub">9.3%</span></td><td class="num">1<span class="sub">0.5%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">60</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:29.27%"
+            title="Ibiza - T242 (Matterport): 60 of 205 snags changed"></i></span>
+          <span class="mval mono">29.3%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T243 (Matterport)</th>
+        <td class="num">218</td>
+        <td class="num">32<span class="sub">14.7%</span></td><td class="num">30<span class="sub">13.8%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">51</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:23.39%"
+            title="Ibiza - T243 (Matterport): 51 of 218 snags changed"></i></span>
+          <span class="mval mono">23.4%</span>
+        </td></tr>
+      <tr><th class="mono">Ibiza - T245 (Matterport)</th>
+        <td class="num">378</td>
+        <td class="num">58<span class="sub">15.3%</span></td><td class="num">10<span class="sub">2.6%</span></td><td class="num">3<span class="sub">0.8%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">65</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:17.20%"
+            title="Ibiza - T245 (Matterport): 65 of 378 snags changed"></i></span>
+          <span class="mval mono">17.2%</span>
+        </td></tr>
+      <tr><th class="mono">Hills Gems - E511B (Matterport)</th>
+        <td class="num">366</td>
+        <td class="num">34<span class="sub">9.3%</span></td><td class="num">16<span class="sub">4.4%</span></td><td class="num">2<span class="sub">0.5%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">42</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:11.48%"
+            title="Hills Gems - E511B (Matterport): 42 of 366 snags changed"></i></span>
+          <span class="mval mono">11.5%</span>
+        </td></tr></tbody>
+      <tfoot>
+      <tr><th class="mono">Total</th>
+        <td class="num">1,672</td>
+        <td class="num">247<span class="sub">14.8%</span></td><td class="num">136<span class="sub">8.1%</span></td><td class="num">12<span class="sub">0.7%</span></td><td class="num">0<span class="sub">0.0%</span></td><td class="num">0<span class="sub">0.0%</span></td>
+        <td class="num">327</td>
+        <td class="meter">
+          <span class="mtrack"><i style="width:19.56%"
+            title="Total: 327 of 1,672 snags changed"></i></span>
+          <span class="mval mono">19.6%</span>
+        </td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">A snag can be edited in more than one field, so the field columns sum to more than the changed column. The review team did not edit the location or photo of any of these snags: every location edit in the change history was an automated update. The 2 snags switched to non-material are not counted, as the switch is not an edit to any of these fields.</p>
+</article>
+
+
+<article class="card">
+  <div class="card-head">
+    <h2>Changes by person</h2>
+    <p class="card-sub">Who made each change, credited to whoever made its final edit, with the units they worked on.</p>
+  </div>
+  <div class="tblwrap">
+    <table class="dt">
+      <thead><tr><th>Person</th><th class="num">Deleted</th><th class="num">Priority</th><th class="num">Trade</th><th class="num">Material → non-material</th><th class="num">Type update</th><th class="num">Large description</th><th class="num">Small description</th><th class="num">Total</th></tr></thead>
+      <tbody><tr><th>MM<span class="sub">Ibiza - T240 (Matterport), Ibiza - T241 (iGUIDE), Ibiza - T242 (Matterport), Ibiza - T243 (Matterport), Ibiza - T245 (Matterport), Hills Gems - E511B (Matterport)</span></th><td class="num">287</td><td class="num">229</td><td class="num">6</td><td class="num">0</td><td class="num">4</td><td class="num">60</td><td class="num">37</td><td class="num">623</td></tr><tr><th>HA<span class="sub">Ibiza - T240 (Matterport)</span></th><td class="num">29</td><td class="num">18</td><td class="num">6</td><td class="num">2</td><td class="num">7</td><td class="num">24</td><td class="num">4</td><td class="num">90</td></tr></tbody>
+      <tfoot><tr><th>Total</th><td class="num">316</td><td class="num">247</td><td class="num">12</td><td class="num">2</td><td class="num">11</td><td class="num">84</td><td class="num">41</td><td class="num">713</td></tr></tfoot>
+    </table>
+  </div>
+  <p class="after">Deleted counts the snags each person deleted. The other columns count snags that were kept.</p>
+</article>
+
+
+<div class="card-head sec-head">
+  <h2>Example changes</h2>
+  <p class="card-sub">One snag for each type of edit, read from its change history: the snag as issued beside where the review left it. The edited fields are marked on both sides.</p>
+</div>
+<div class="exgrid">
+<article class="card ex">
+  <div class="ex-head">
+    <h3><span class="mono">Ibiza - T240 (Matterport) &middot; #0106</span> <span class="ex-who">by HA</span></h3>
+    <span class="ex-tag">type updated</span>
+  </div>
+  <div class="ex-body">
+    <div class="ex-cols"><div class="ex-side is-ai"><h4>AI output</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 1 / Bathroom 2</dd></div><div class="ex-f is-diff"><dt>Trade</dt><dd>MEP</dd></div><div class="ex-f is-diff"><dt>Type</dt><dd>AC - Finishing</dd></div><div class="ex-f"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f is-diff"><dt>Description</dt><dd>Exhaust fan grille missing, duct exposed</dd></div></dl></div><div class="ex-side is-man"><h4>Manual edit</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 1 / Bathroom 2</dd></div><div class="ex-f is-diff"><dt>Trade</dt><dd>Civil</dd></div><div class="ex-f is-diff"><dt>Type</dt><dd>Ceiling - access panel</dd></div><div class="ex-f"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f is-diff"><dt>Description</dt><dd>Missing Access panel</dd></div></dl></div></div>
+  </div>
+</article>
+<article class="card ex">
+  <div class="ex-head">
+    <h3><span class="mono">Ibiza - T241 (iGUIDE) &middot; #0012</span> <span class="ex-who">by MM</span></h3>
+    <span class="ex-tag">large description update</span>
+  </div>
+  <div class="ex-body">
+    <div class="ex-cols"><div class="ex-side is-ai"><h4>AI output</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 2 / 3PC BATH 2</dd></div><div class="ex-f"><dt>Trade</dt><dd>Civil</dd></div><div class="ex-f"><dt>Type</dt><dd>Ceiling - Paint patches</dd></div><div class="ex-f"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f is-diff"><dt>Description</dt><dd>Patchy, streaky paint on sloped bulkhead</dd></div></dl></div><div class="ex-side is-man"><h4>Manual edit</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 2 / 3PC BATH 2</dd></div><div class="ex-f"><dt>Trade</dt><dd>Civil</dd></div><div class="ex-f"><dt>Type</dt><dd>Ceiling - Paint patches</dd></div><div class="ex-f"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f is-diff"><dt>Description</dt><dd>Paint stains on the shower glass</dd></div></dl></div></div>
+  </div>
+</article>
+<article class="card ex">
+  <div class="ex-head">
+    <h3><span class="mono">Ibiza - T241 (iGUIDE) &middot; #0063</span> <span class="ex-who">by MM</span></h3>
+    <span class="ex-tag">small description update</span>
+  </div>
+  <div class="ex-body">
+    <div class="ex-cols"><div class="ex-side is-ai"><h4>AI output</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 1 / BEDROOM 1</dd></div><div class="ex-f"><dt>Trade</dt><dd>Interior Design</dd></div><div class="ex-f"><dt>Type</dt><dd>Wall - Improper termination</dd></div><div class="ex-f"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f is-diff"><dt>Description</dt><dd>Uneven open gap between veneer panels</dd></div></dl></div><div class="ex-side is-man"><h4>Manual edit</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 1 / BEDROOM 1</dd></div><div class="ex-f"><dt>Trade</dt><dd>Interior Design</dd></div><div class="ex-f"><dt>Type</dt><dd>Wall - Improper termination</dd></div><div class="ex-f"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f is-diff"><dt>Description</dt><dd>Uneven gap between veneer panels</dd></div></dl></div></div>
+  </div>
+</article>
+<article class="card ex">
+  <div class="ex-head">
+    <h3><span class="mono">Ibiza - T240 (Matterport) &middot; #0029</span> <span class="ex-who">by HA</span></h3>
+    <span class="ex-tag">switched to non-material</span>
+  </div>
+  <div class="ex-body">
+    <div class="ex-cols"><div class="ex-side is-ai"><h4>AI output</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 3 / Accessible Roof</dd></div><div class="ex-f"><dt>Trade</dt><dd>Civil</dd></div><div class="ex-f"><dt>Type</dt><dd>Wall - Damaged</dd></div><div class="ex-f is-diff"><dt>Material or non-material</dt><dd>Material</dd></div><div class="ex-f"><dt>Description</dt><dd>stains on the cat lader</dd></div></dl></div><div class="ex-side is-man"><h4>Manual edit</h4><dl class="ex-dl"><div class="ex-f"><dt>Location</dt><dd>Floor 3 / Accessible Roof</dd></div><div class="ex-f"><dt>Trade</dt><dd>Civil</dd></div><div class="ex-f"><dt>Type</dt><dd>Wall - Damaged</dd></div><div class="ex-f is-diff"><dt>Material or non-material</dt><dd>Non material</dd></div><div class="ex-f"><dt>Description</dt><dd>stains on the cat lader</dd></div></dl></div></div>
+  </div>
+</article></div>
+</section>
+
+</div>
+</body>
+</html>

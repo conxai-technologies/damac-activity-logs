@@ -43,9 +43,15 @@ h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:68
   text-decoration:none;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;
   position:relative;top:2px}
 .tab:hover{color:var(--ink);background:rgba(255,255,255,.6)}
-.tab[aria-current="page"]{background:var(--surface);color:var(--ink);border-color:var(--ink);
+.tab[aria-current]{background:var(--surface);color:var(--ink);border-color:var(--ink);
   border-bottom:2px solid var(--surface)}
 .tab:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 22px}
+.subtab{display:block;padding:6px 12px;font-size:12.8px;font-weight:600;color:var(--ink2);
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.subtab:hover{color:var(--ink);border-color:var(--muted)}
+.subtab[aria-current="page"]{background:#dfe4e0;color:var(--ink);border-color:var(--ink2)}
+.subtab:focus-visible{outline:2px solid #1b6fc4;outline-offset:1px}
 
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px;
   background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;
@@ -86,7 +92,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   .tabs{flex-wrap:wrap;gap:6px;margin:14px 0 14px}
   .tab{padding:7px 12px;font-size:12.5px;white-space:nowrap;top:0;
     border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-  .tab[aria-current="page"]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+  .tab[aria-current]{background:var(--ink);color:#fff;border:1px solid var(--ink)}
 }
 @media (max-width:720px){
   .wrap{padding:24px 15px 70px}
@@ -96,7 +102,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   .conxai-logo{max-width:140px}
 }
 @media print{
-  body{background:#fff} .tabs{display:none} .card{break-inside:avoid}
+  body{background:#fff} .tabs,.subtabs{display:none} .card{break-inside:avoid}
 }
 
 /* ---------------------------------------------- the review stats page --- */
@@ -220,10 +226,11 @@ table.dt{width:100%;border-collapse:collapse;font-size:12.6px}
       <h1>Archived Review Stats</h1>
       <p class="subline">Across five villas, 836 of the 2,855 material snags were deleted (29.3%), 865 were changed (30.3%), and 1,154 were accepted exactly as issued (40.4%).</p>
     </div>
-    <div class="provenance">Source <b>DAMAC QA/QC Revision Report</b><br>Villas <b>5</b> &middot; Report dated <b>2026-09-18</b><br>Generated <b>18 Dec 2026</b></div>
+    <div class="provenance">Source <b>DAMAC QA/QC Revision Report</b><br>Villas <b>5</b> &middot; Report dated <b>2026-09-18</b><br>Generated <b>22 Dec 2026</b></div>
   </div>
-  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Review Stats</a><a class="tab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="tab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="tab" href="time-motion-part3.html">Pilot time and motion – latest</a><a class="tab" href="performance-review.html">Performance review</a><a class="tab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="tab" href="review-stats.html" aria-current="page">Archived Review Stats</a><a class="tab" href="activity-logs.html">Archived activities</a></nav>
+  <nav class="tabs" aria-label="Sections"><a class="tab" href="index.html">Activity tracker</a><a class="tab" href="review-timelines.html" aria-current="true">Archive</a></nav>
 </header>
+<nav class="subtabs" aria-label="Archive"><a class="subtab" href="review-timelines.html">Review Stats</a><a class="subtab" href="time-motion-ibiza.html">Pilot time and motion Lagoons – Ibiza</a><a class="subtab" href="time-motion-gems.html">Pilot time and motion Hills – Gems</a><a class="subtab" href="time-motion-part3.html">Pilot time and motion – latest</a><a class="subtab" href="performance-review.html">Performance review</a><a class="subtab" href="workflow-walkthrough.html">Workflow Walkthrough</a><a class="subtab" href="review-stats.html" aria-current="page">Archived Review Stats</a><a class="subtab" href="activity-logs.html">Archived activities</a></nav>
 
 <div class="strip"><div><span class="k">Villas reviewed</span><span class="v mono">5</span><span class="s">in this report</span></div><div><span class="k">Material snags</span><span class="v mono">2,855</span><span class="s">every figure counts over these</span></div><div><span class="k">Deleted</span><span class="v mono">836</span><span class="s">29.3%, removed from the board</span></div><div><span class="k">Changed</span><span class="v mono">865</span><span class="s">30.3%, kept but edited</span></div><div><span class="k">Accepted as issued</span><span class="v mono">1,154</span><span class="s">40.4%, untouched</span></div></div>
 

@@ -13,6 +13,7 @@ from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
+import build_activity_tracker
 import build_performance_review
 import build_review
 import build_review_timelines
@@ -747,6 +748,7 @@ def main():
     build_performance_review.main()
     build_walkthrough.main()
     build_part3.main()
+    build_activity_tracker.main()
 
 
 if __name__ == "__main__":
