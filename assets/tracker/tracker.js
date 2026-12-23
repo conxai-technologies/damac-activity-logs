@@ -17,6 +17,37 @@
     return p == null ? null : { cls: p < 70 ? "st-prog" : p <= 80 ? "st-near" : "st-done", pct: Math.round(p * 10) / 10 + "%" };
   }
 
+  // Columns the sheet does not hold: the share of each unit's AI snags people deleted and edited,
+  // counted by assets/part3/metrics.js as on Pilot time and motion – latest. Units match by name.
+  var key = function (s) { return (s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  function readShares() {
+    return fetch("data/time-motion-part3.json", { cache: "no-cache" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (d) {
+      var by = {};
+      d.units.forEach(function (u) { by[key(u.name)] = window.P3.compute(u); });
+      return by;
+    }).catch(function () { return null; });
+  }
+  function addShares(t, data, by) {
+    var unit = data && data.cols.find(function (c) { return /unit/i.test(c.name); });
+    if (!by || !unit) return data;
+    var at = data.cols.findIndex(function (c) { return key(c.name) === key(t.shares.after); });
+    var next = Math.max.apply(null, data.rows.map(function (r) { return r.cells.length; }));
+    var add = [["Percentage of snags deleted", "deleted"], ["Percentage of snags edited", "edited"]].map(function (d, j) {
+      data.rows.forEach(function (r) {
+        var u = by[key(r.cells[unit.i])];
+        if (!u) return;
+        r.cells[next + j] = u.matCount ? Math.round(100 * u[d[1]] / u.matCount) + "%" : "–";
+        (r.tips = r.tips || {})[next + j] = u.matCount ? u[d[1]] + " of " + u.matCount + " AI snags" : "No AI material snags on Pilot time and motion – latest";
+      });
+      return { i: next + j, name: d[0], width: t.shares.width };
+    });
+    data.cols.splice.apply(data.cols, [at < 0 ? data.cols.length : at + 1, 0].concat(add));
+    return data;
+  }
+
   // CSV to rows; quoted cells may hold commas, quotes and line breaks.
   function parse(text) {
     var rows = [], row = [], cell = "", q = false;
@@ -85,13 +116,14 @@
             if (sh) tag.title = sh.pct;
             td.append(tag);
           } else td.textContent = v;
+          if (r.tips && r.tips[c.i]) td.title = r.tips[c.i];
         }
         tr.append(td);
       });
       body.append(tr);
     });
     // the sheet's own column widths (a column it has gained since gets the default)
-    var px = function (c) { return Math.round(((t.widths || [])[c.i] || 12.63) * PX); };
+    var px = function (c) { return Math.round((c.width || (t.widths || [])[c.i] || 12.63) * PX); };
     var group = el("colgroup"), total = 0;
     data.cols.forEach(function (c) { var w = isLink(c) ? Math.max(px(c), 150) : px(c), col = el("col"); col.style.width = w + "px"; total += w; group.append(col); });
     tb.style.width = total > 1000 ? total + "px" : "100%";   // a small table fits the card instead of scrolling
@@ -110,10 +142,16 @@
     var ok = 0;
     Promise.all(CFG.tables.map(function (t) {
       var box = document.querySelector("#" + t.id + " .tk-box");
+      var shares = t.shares ? readShares() : null;
       return fetch(BASE + "/export?format=csv&gid=" + t.gid, { credentials: "omit", cache: "no-store" }).then(function (r) {
         if (!r.ok || !/csv/.test(r.headers.get("content-type") || "")) throw new Error("HTTP " + r.status);
         return r.text();
-      }).then(function (text) { draw(t, box, table(parse(text))); ok++; }).catch(function () {
+      }).then(function (text) {
+        return Promise.resolve(shares).then(function (by) {
+          var data = table(parse(text));
+          draw(t, box, t.shares ? addShares(t, data, by) : data); ok++;
+        });
+      }).catch(function () {
         // keep what an earlier read drew
         if (!box.querySelector("table")) box.replaceChildren(el("p", "msg",
           "Could not read this table from Google Sheets. The sheet has to be shared as “Anyone with the link: Viewer”."));
