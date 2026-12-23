@@ -3,8 +3,9 @@
 
 data/activity-tracker.json names the sheet and its tabs. The page fetches each
 tab as CSV when it opens and assets/tracker/tracker.js draws it, so changes in
-the sheet show without a rebuild and no data is kept in this repository. This
-script renders the frame around the tables.
+the sheet show without a rebuild. The percentages of snags deleted and edited are not
+in the sheet: the page works them out from data/time-motion-part3.json. This script
+renders the frame around the tables.
 
 index.html used to be Review Stats, before that the Ibiza time and motion page, and
 before that the activity log, so old links (…/#Ibiza-T241, …/#BL515) are sent on to
@@ -103,9 +104,12 @@ def render(cfg):
         "Handover progress by project: status, action items, time taken and snags at each step.",
         'Source <b>Google Sheets</b><br>Read <b id="read-at">&ndash;</b>')
     cards = "\n\n".join(card(t) for t in cfg["tables"])
-    version = hashlib.sha1((ROOT / "assets/tracker/tracker.js").read_bytes()).hexdigest()[:8]  # new script, new address
+    # new script, new address
+    scripts = "\n".join(
+        f'<script src="{p}?v={hashlib.sha1((ROOT / p).read_bytes()).hexdigest()[:8]}"></script>'
+        for p in ("assets/part3/metrics.js", "assets/tracker/tracker.js"))
     config = json.dumps({"sheet": cfg["sheet"], "tables": [
-        {k: t[k] for k in ("id", "title", "gid", "links", "widths") if k in t} for t in cfg["tables"]]}).replace("<", "\\u003c")
+        {k: t[k] for k in ("id", "title", "gid", "links", "widths", "shares") if k in t} for t in cfg["tables"]]}).replace("<", "\\u003c")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -135,7 +139,7 @@ def render(cfg):
 
 </div>
 <script type="application/json" id="tracker-config">{config}</script>
-<script src="assets/tracker/tracker.js?v={version}"></script>
+{scripts}
 </body>
 </html>
 """

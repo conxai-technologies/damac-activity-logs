@@ -375,6 +375,12 @@ in progress yellow, N/A grey, Open and Not started orange. *Contractor rectified
 and *QA verified* cells such as "302 of 449" are coloured by share: yellow under
 70%, light green from 70% to 80%, green above 80%.
 
+Number of snags also shows two columns the sheet does not hold: the percentage of
+each unit's AI snags deleted and edited. The page counts them from
+`data/time-motion-part3.json` with `assets/part3/metrics.js`, so they match *Pilot
+time and motion – latest* and change with it. Units are matched by name; a unit
+that is not in that file gets empty cells.
+
 The CSV carries no column widths, so `widths` in that file holds the sheet's own,
 first column on. After resizing or moving columns in the sheet, update them there
 and rebuild; a column with no width gets the sheet's default.
