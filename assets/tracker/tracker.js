@@ -60,12 +60,34 @@
     return e;
   }
 
+  var folded = {};   // tables whose fold is closed, kept when the page reads the sheet again
+
+  // t.fold: neighbouring columns under one shared heading, which folds them away and back
+  function foldHeading(t, tb, n) {
+    var th = el("th", "group"), b = el("button", "fold-cols");
+    b.type = "button";
+    b.innerHTML = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.append(t.fold.title); th.scope = "colgroup"; th.append(b);
+    var set = function () { b.setAttribute("aria-expanded", !folded[t.id]); th.colSpan = folded[t.id] ? 1 : n; tb.classList.toggle("folded", !!folded[t.id]); };
+    b.addEventListener("click", function () { folded[t.id] = !folded[t.id]; set(); });
+    set();
+    return th;
+  }
+
   function draw(t, box, data) {
     if (!data || !data.rows.length) { box.replaceChildren(el("p", "msg", "Nothing in this table yet.")); return; }
-    var tb = el("table", "tk"), head = el("tr");
+    var tb = el("table", "tk"), head = el("tr"), sub = el("tr");
+    var fold = t.fold ? data.cols.filter(function (c) { return t.fold.columns.indexOf(c.name) >= 0; }) : [];
     var isLink = function (c) { return t.links && c.name.toLowerCase() === t.links.toLowerCase(); };
     var cls = function (c) { return isLink(c) ? "act" : !c.i ? "l pin" : /unit/i.test(c.name) ? "l pin2" : ""; };
-    data.cols.forEach(function (c) { var th = el("th", cls(c), c.name); th.scope = "col"; head.append(th); });
+    data.cols.forEach(function (c) {
+      var th = el("th", fold.indexOf(c) >= 0 ? "more" : cls(c), c.name); th.scope = "col";
+      if (t.bold && c.name === t.bold) th.classList.add("strong");
+      if (c === fold[0]) head.append(foldHeading(t, tb, fold.length));
+      if (fold.indexOf(c) >= 0) { sub.append(th); return; }
+      if (fold.length) th.rowSpan = 2;
+      head.append(th);
+    });
     var body = el("tbody");
     data.rows.forEach(function (r) {
       var tr = el("tr");
@@ -86,7 +108,10 @@
             td.append(tag);
           } else td.textContent = v;
         }
+        if (fold.indexOf(c) >= 0) td.className = "more";
+        if (t.bold && c.name === t.bold) td.classList.add("strong");
         tr.append(td);
+        if (fold.length && c === fold[fold.length - 1]) tr.append(el("td", "less"));   // stands in for them when folded
       });
       body.append(tr);
     });
@@ -95,7 +120,9 @@
     var group = el("colgroup"), total = 0;
     data.cols.forEach(function (c) { var w = isLink(c) ? Math.max(px(c), 150) : px(c), col = el("col"); col.style.width = w + "px"; total += w; group.append(col); });
     tb.style.width = total > 1000 ? total + "px" : "100%";   // a small table fits the card instead of scrolling
-    var thead = el("thead"); thead.append(head); tb.append(group, thead, body);
+    var thead = el("thead"); thead.append(head); if (fold.length) thead.append(sub);
+    if (!fold.length) tb.append(group);
+    tb.append(thead, body);
     var scroll = el("div", "tk-scroll"); scroll.tabIndex = 0; scroll.setAttribute("role", "region"); scroll.setAttribute("aria-label", t.title);
     scroll.append(tb);
     box.replaceChildren(scroll);
@@ -123,6 +150,14 @@
         new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     });
   }
+
+  // a link to a table (…/#unit-stages) unfolds it
+  function unfold() {
+    var s = location.hash && document.getElementById(location.hash.slice(1)), d = s && s.querySelector("details.fold");
+    if (d) { d.open = true; s.scrollIntoView(); }
+  }
+  unfold();
+  window.addEventListener("hashchange", unfold);
 
   load();
   // read again on coming back to the page, e.g. after editing an action item
