@@ -11,7 +11,7 @@
 (function(){
   var h = decodeURIComponent(location.hash.slice(1)).replace(/^u-/, '');
   var pages = {"Gems-E511B":"time-motion-gems.html","Ibiza-T240":"time-motion-ibiza.html","Ibiza-T241":"time-motion-ibiza.html","Ibiza-T242":"time-motion-ibiza.html","Ibiza-T243":"time-motion-ibiza.html","Ibiza-T245":"time-motion-ibiza.html"};
-  if (!h || ["summary", "unit-stages", "time-motion", "snags"].indexOf(h) >= 0) return;
+  if (!h || ["summary", "unit-stages", "time-motion", "snags", "ai-snagging-performance", "ai-de-snagging-performance"].indexOf(h) >= 0) return;
   if (pages[h]) return location.replace(pages[h] + location.hash);
   var key = h.toLowerCase();
   fetch('data/time-motion-part3.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (d) {
@@ -123,6 +123,16 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 
 
 .card{scroll-margin-top:14px}
+/* each card folds away to its title */
+.fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin:-20px;padding:20px;
+  border-radius:12px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary:hover .chev{color:var(--ink)}
+.fold>summary:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.fold[open]>summary{margin-bottom:0;padding-bottom:0}
+.fold[open]>summary .chev{transform:rotate(90deg)}
+.fold .card-sub{margin-bottom:14px}
+.chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
 .msg{margin:0;padding:18px;border:1px dashed var(--line);border-radius:8px;background:var(--panel);
   color:var(--ink2);font-size:13px}
 .tk-scroll{overflow-x:auto}
@@ -134,6 +144,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   border-bottom:1px solid var(--line)}
 .tk .l{text-align:left}
 .tk tbody th{font-weight:620}
+.tk .strong,.tk thead th.strong{font-weight:800;color:var(--ink)}
 .tk tbody th,.tk tbody td:not(.act){white-space:nowrap}
 .tk tbody tr:hover{background:var(--panel)}
 .tk .act{text-align:left;min-width:170px;position:sticky;right:-1px;background:var(--surface);
@@ -145,6 +156,16 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 .tk tbody tr:hover .pin,.tk tbody tr:hover .pin2{background:var(--panel)}
 /* on a phone there is room for one pinned column: the unit, or the project where there are no units */
 @media (max-width:700px){.tk .pin:has(~ .pin2),.tk .act{position:static}.tk .pin2{left:0}}
+/* columns that fold away to their shared heading; .less stands in for them */
+.tk .more,.tk .less,.tk .group{background:var(--panel)}
+.tk .group{border-bottom:0;white-space:nowrap}
+.tk .less,.tk.folded .more{display:none}
+.tk.folded .less{display:table-cell}
+.fold-cols{display:inline-flex;align-items:center;gap:3px;margin:0;padding:2px 7px 2px 3px;border:1px solid var(--line);
+  border-radius:5px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}
+.fold-cols:hover{color:var(--ink)}
+.fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
+.fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
 .tk .st{display:inline-block;padding:2px 9px;border-radius:5px;font-weight:600}
 .tk .st-done{background:#a5dfb3;color:#0f4a26}
 .tk .st-near{background:#def5e2;color:#1d5a34}
@@ -179,44 +200,60 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 </header>
 
 <section class="card" id="summary">
-  <div class="card-head">
-    <h2>Summary table</h2>
+  <details class="fold" open>
+    <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Summary table</h2></summary>
     <p class="card-sub">Units that have finished each step, per project. Contractor rectified counts units past the first fix target (70% of snags fixed).</p>
-  </div>
-  <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
 </section>
 
 <section class="card" id="unit-stages">
-  <div class="card-head">
-    <h2>Unit stages</h2>
+  <details class="fold">
+    <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Unit stages</h2></summary>
     <p class="card-sub">Where each cluster or unit is at each step. An action item opens its cell in Google Sheets, to add or change it there. Contractor rectified and QA verified are yellow under 70%, light green from 70% to 80% and green above 80%.</p>
-  </div>
-  <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
 </section>
 
 <section class="card" id="time-motion">
-  <div class="card-head">
-    <h2>Time and motion</h2>
+  <details class="fold">
+    <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Time and motion</h2></summary>
     <p class="card-sub">Hours spent at each step. AI Snagging is the Matterport capture and QA verified is QA desnagging. For the Ibiza units, MEP and functional snagging are the on-site times from the Lagoons – Ibiza tab.</p>
-  </div>
-  <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
 </section>
 
 <section class="card" id="snags">
-  <div class="card-head">
-    <h2>Number of snags</h2>
+  <details class="fold">
+    <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Number of snags</h2></summary>
     <p class="card-sub">Material snags at each step. AI Snagging is what the AI found; QA Review is what was left after review. MEP Snagging is the snags people added under any MEP trade; Functional Snagging is the rest of the snags people added.</p>
-  </div>
-  <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
+</section>
+
+<section class="card" id="ai-snagging-performance">
+  <details class="fold">
+    <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>AI snagging Performance</h2></summary>
+    <p class="card-sub">Material snags the AI found on the first capture, deleted ones included: how many were deleted, and how many were kept but edited. One snag can count under more than one kind of edit. Blank until the unit&#x27;s QA review is finished.</p>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
+</section>
+
+<section class="card" id="ai-de-snagging-performance">
+  <details class="fold">
+    <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>AI de-snagging Performance</h2></summary>
+    <p class="card-sub">The AI&#x27;s verdict on each fix the contractor sent, and how often QA agreed with it. Fixes QA has not reviewed yet are left out.</p>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
 </section>
 
 <p class="foot">
   Read live from the sheet named in <span class="mono">data/activity-tracker.json</span> &middot; page by
-  <span class="mono">build_activity_tracker.py</span> &middot; 22 Dec 2026.
+  <span class="mono">build_activity_tracker.py</span> &middot; 28 Dec 2026.
 </p>
 
 </div>
-<script type="application/json" id="tracker-config">{"sheet": "1YBullHjSXEQyOBSnUtcuW_ZwMCJRC3GWJYlbHvLBzZc", "tables": [{"id": "summary", "title": "Summary table", "gid": "1901722454", "widths": [8.63, 11.88, 11.5, 20.13, 13.25, 17.75, 28.25, 16.5]}, {"id": "unit-stages", "title": "Unit stages", "gid": "354468703", "links": "Action Items", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 16.25, 26.63, 18.0, 12.63, 12.63, 23.75, 12.63, 12.63, 12.63]}, {"id": "time-motion", "title": "Time and motion", "gid": "1314684167", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 26.63, 16.5, 12.63, 12.63, 12.63, 12.63, 12.63]}, {"id": "snags", "title": "Number of snags", "gid": "1416020132", "widths": [12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 28.25, 16.5, 12.63, 12.63]}]}</script>
-<script src="assets/tracker/tracker.js?v=87d15602"></script>
+<script type="application/json" id="tracker-config">{"sheet": "1YBullHjSXEQyOBSnUtcuW_ZwMCJRC3GWJYlbHvLBzZc", "tables": [{"id": "summary", "title": "Summary table", "gid": "1901722454", "widths": [8.63, 11.88, 11.5, 20.13, 13.25, 17.75, 28.25, 16.5]}, {"id": "unit-stages", "title": "Unit stages", "gid": "354468703", "links": "Action Items", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 16.25, 26.63, 18.0, 12.63, 12.63, 23.75, 12.63, 12.63, 12.63]}, {"id": "time-motion", "title": "Time and motion", "gid": "1314684167", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 26.63, 16.5, 12.63, 12.63, 12.63, 12.63, 12.63]}, {"id": "snags", "title": "Number of snags", "gid": "1416020132", "widths": [12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 28.25, 16.5, 12.63, 12.63]}, {"id": "ai-snagging-performance", "title": "AI snagging Performance", "gid": "1793986548", "fold": {"title": "What was edited", "columns": ["Description", "Priority", "Trade"]}}, {"id": "ai-de-snagging-performance", "title": "AI de-snagging Performance", "gid": "1220740432", "bold": "Overall % agreed", "widths": [12.63, 20.13, 13, 13, 13, 13, 13, 13, 13]}]}</script>
+<script src="assets/tracker/tracker.js?v=3bb71a8a"></script>
 </body>
 </html>

@@ -364,9 +364,10 @@ Deep link: `…/time-motion-part3.html#w-T245` highlights a unit's row.
 
 ## Activity tracker
 
-Four tables read live from a Google Sheet: `assets/tracker/tracker.js` fetches
+Six tables read live from a Google Sheet: `assets/tracker/tracker.js` fetches
 each tab as CSV when the page opens, and again on coming back to it, so changes
-in the sheet show without a rebuild. In Unit stages, each *Action Items* cell
+in the sheet show without a rebuild. Each table folds away to its title; only the
+Summary table starts open (`open`), and a link to a table (`…/#unit-stages`) opens it. In Unit stages, each *Action Items* cell
 links to its own cell in the sheet. `data/activity-tracker.json` names the sheet
 and its tabs.
 
@@ -383,6 +384,23 @@ The sheet has to be shared as *Anyone with the link: Viewer* for the page to rea
 it. This site is public, so treat everything in that sheet as public, including
 tabs the page does not show. Headings are the first row with three or more
 filled cells; empty rows, and anything right of the last heading, are left out.
+
+The last two tables show how the AI did. They are tabs of the sheet like the others, with
+the percentages as formulas, but their counts are worked out from QA/QC offline and typed
+in as reviews finish. Every unit is listed; one without a finished QA review has blank cells.
+
+*AI snagging Performance*: what people did to the snags the AI found.
+
+- Total: material snags the AI found on capture 1, deleted ones included. Deleted:
+  those with status deleted.
+- Edited: those not deleted where a person changed the description, priority or
+  trade, each snag once. Under *What was edited* (`fold`: columns that fold away to a
+  shared heading) a snag counts once per kind. Location, type and category changes do
+  not count.
+
+*AI de-snagging Performance*: on each fix the contractor sent, the AI says rectified or rejected, and QA
+confirms or overrules it. Fixes on material snags count, on every capture, once both have
+reviewed them; a snag fixed twice counts twice.
 
 ## Rebuilding
 
