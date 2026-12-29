@@ -3,8 +3,7 @@
 
 data/activity-tracker.json names the sheet and its tabs. The page fetches each
 tab as CSV when it opens and assets/tracker/tracker.js draws it, so changes in
-the sheet show without a rebuild and no data is kept in this repository. This
-script renders the frame around the tables.
+the sheet show without a rebuild. This script renders the frame around those tables.
 
 index.html used to be Review Stats, before that the Ibiza time and motion page, and
 before that the activity log, so old links (…/#Ibiza-T241, …/#BL515) are sent on to
@@ -26,6 +25,16 @@ SLUG = "tracker"
 
 PAGE_CSS = """
 .card{scroll-margin-top:14px}
+/* each card folds away to its title */
+.fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin:-20px;padding:20px;
+  border-radius:12px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary:hover .chev{color:var(--ink)}
+.fold>summary:focus-visible{outline:2px solid #1b6fc4;outline-offset:-2px}
+.fold[open]>summary{margin-bottom:0;padding-bottom:0}
+.fold[open]>summary .chev{transform:rotate(90deg)}
+.fold .card-sub{margin-bottom:14px}
+.chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
 .msg{margin:0;padding:18px;border:1px dashed var(--line);border-radius:8px;background:var(--panel);
   color:var(--ink2);font-size:13px}
 .tk-scroll{overflow-x:auto}
@@ -37,6 +46,7 @@ PAGE_CSS = """
   border-bottom:1px solid var(--line)}
 .tk .l{text-align:left}
 .tk tbody th{font-weight:620}
+.tk .strong,.tk thead th.strong{font-weight:800;color:var(--ink)}
 .tk tbody th,.tk tbody td:not(.act){white-space:nowrap}
 .tk tbody tr:hover{background:var(--panel)}
 .tk .act{text-align:left;min-width:170px;position:sticky;right:-1px;background:var(--surface);
@@ -48,6 +58,16 @@ PAGE_CSS = """
 .tk tbody tr:hover .pin,.tk tbody tr:hover .pin2{background:var(--panel)}
 /* on a phone there is room for one pinned column: the unit, or the project where there are no units */
 @media (max-width:700px){.tk .pin:has(~ .pin2),.tk .act{position:static}.tk .pin2{left:0}}
+/* columns that fold away to their shared heading; .less stands in for them */
+.tk .more,.tk .less,.tk .group{background:var(--panel)}
+.tk .group{border-bottom:0;white-space:nowrap}
+.tk .less,.tk.folded .more{display:none}
+.tk.folded .less{display:table-cell}
+.fold-cols{display:inline-flex;align-items:center;gap:3px;margin:0;padding:2px 7px 2px 3px;border:1px solid var(--line);
+  border-radius:5px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}
+.fold-cols:hover{color:var(--ink)}
+.fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
+.fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
 .tk .st{display:inline-block;padding:2px 9px;border-radius:5px;font-weight:600}
 .tk .st-done{background:#a5dfb3;color:#0f4a26}
 .tk .st-near{background:#def5e2;color:#1d5a34}
@@ -89,11 +109,11 @@ def forward_old_links(own):
 
 def card(t):
     return f"""<section class="card" id="{esc(t["id"])}">
-  <div class="card-head">
-    <h2>{esc(t["title"])}</h2>
+  <details class="fold"{" open" if t.get("open") else ""}>
+    <summary>{build_time_motion.CHEVRON}<h2>{esc(t["title"])}</h2></summary>
     <p class="card-sub">{esc(t["sub"])}</p>
-  </div>
-  <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+  </details>
 </section>"""
 
 
@@ -105,7 +125,7 @@ def render(cfg):
     cards = "\n\n".join(card(t) for t in cfg["tables"])
     version = hashlib.sha1((ROOT / "assets/tracker/tracker.js").read_bytes()).hexdigest()[:8]  # new script, new address
     config = json.dumps({"sheet": cfg["sheet"], "tables": [
-        {k: t[k] for k in ("id", "title", "gid", "links", "widths") if k in t} for t in cfg["tables"]]}).replace("<", "\\u003c")
+        {k: t[k] for k in ("id", "title", "gid", "fold", "bold", "links", "widths") if k in t} for t in cfg["tables"]]}).replace("<", "\\u003c")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
