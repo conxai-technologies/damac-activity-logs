@@ -68,6 +68,16 @@ PAGE_CSS = """
 .fold-cols:hover{color:var(--ink)}
 .fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
+/* cluster filter */
+.filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;font-size:13px;color:var(--ink2)}
+.filter[hidden],.tk tr[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink2);
+  font:inherit;font-weight:600;cursor:pointer}
+.chip .n{margin-left:6px;font-weight:500;opacity:.7}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .tk .st{display:inline-block;padding:2px 9px;border-radius:5px;font-weight:600}
 .tk .st-done{background:#a5dfb3;color:#0f4a26}
 .tk .st-near{background:#def5e2;color:#1d5a34}
@@ -117,12 +127,19 @@ def card(t):
 </section>"""
 
 
+FILTER = """<div class="filter" id="clusters" role="group" aria-label="Filter the tables below by cluster" hidden>
+  <span>Cluster</span><div class="chips"></div>
+</div>"""
+
+
 def render(cfg):
     masthead = theme.masthead(
         SLUG, "Activity tracker",
         "Handover progress by project: status, action items, time taken and snags at each step.",
         'Source <b>Google Sheets</b><br>Read <b id="read-at">&ndash;</b>')
-    cards = "\n\n".join(card(t) for t in cfg["tables"])
+    cards = [card(t) for t in cfg["tables"]]
+    cards.insert(1, FILTER)   # under the Summary table, which has no units to filter
+    cards = "\n\n".join(cards)
     version = hashlib.sha1((ROOT / "assets/tracker/tracker.js").read_bytes()).hexdigest()[:8]  # new script, new address
     config = json.dumps({"sheet": cfg["sheet"], "tables": [
         {k: t[k] for k in ("id", "title", "gid", "fold", "bold", "links", "widths") if k in t} for t in cfg["tables"]]}).replace("<", "\\u003c")

@@ -367,7 +367,9 @@ Deep link: `…/time-motion-part3.html#w-T245` highlights a unit's row.
 Six tables read live from a Google Sheet: `assets/tracker/tracker.js` fetches
 each tab as CSV when the page opens, and again on coming back to it, so changes
 in the sheet show without a rebuild. Each table folds away to its title; only the
-Summary table starts open (`open`), and a link to a table (`…/#unit-stages`) opens it. In Unit stages, each *Action Items* cell
+Summary table starts open (`open`), and a link to a table (`…/#unit-stages`) opens it. Buttons under the
+Summary table filter the tables below it by cluster (a unit's name up to the dash); a Total row, which covers
+every unit, hides while a cluster is picked. In Unit stages, each *Action Items* cell
 links to its own cell in the sheet. `data/activity-tracker.json` names the sheet
 and its tabs.
 
@@ -392,11 +394,10 @@ in as reviews finish. Every unit is listed; one without a finished QA review has
 *AI snagging Performance*: what people did to the snags the AI found.
 
 - Total: material snags the AI found on capture 1, deleted ones included. Deleted:
-  those with status deleted.
-- Edited: those not deleted where a person changed the description, priority or
-  trade, each snag once. Under *What was edited* (`fold`: columns that fold away to a
-  shared heading) a snag counts once per kind. Location, type and category changes do
-  not count.
+  those with status deleted. Detection accuracy is 100% less % deleted.
+- Description edited: those not deleted whose description a person changed, as a
+  share of the snags not deleted. Description accuracy is 100% less that share.
+  Priority and trade changes do not count.
 
 *AI de-snagging Performance*: on each fix the contractor sent, the AI says rectified or rejected, and QA
 confirms or overrules it. Fixes on material snags count, on every capture, once both have

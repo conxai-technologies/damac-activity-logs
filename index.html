@@ -166,6 +166,16 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 .fold-cols:hover{color:var(--ink)}
 .fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
+/* cluster filter */
+.filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;font-size:13px;color:var(--ink2)}
+.filter[hidden],.tk tr[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink2);
+  font:inherit;font-weight:600;cursor:pointer}
+.chip .n{margin-left:6px;font-weight:500;opacity:.7}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .tk .st{display:inline-block;padding:2px 9px;border-radius:5px;font-weight:600}
 .tk .st-done{background:#a5dfb3;color:#0f4a26}
 .tk .st-near{background:#def5e2;color:#1d5a34}
@@ -207,6 +217,10 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
   </details>
 </section>
 
+<div class="filter" id="clusters" role="group" aria-label="Filter the tables below by cluster" hidden>
+  <span>Cluster</span><div class="chips"></div>
+</div>
+
 <section class="card" id="unit-stages">
   <details class="fold">
     <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Unit stages</h2></summary>
@@ -218,7 +232,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 <section class="card" id="time-motion">
   <details class="fold">
     <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Time and motion</h2></summary>
-    <p class="card-sub">Hours spent at each step. AI Snagging is the Matterport capture and QA verified is QA desnagging. For the Ibiza units, MEP and functional snagging are the on-site times from the Lagoons – Ibiza tab.</p>
+    <p class="card-sub">Hours spent at each step. AI Snagging is the Matterport capture and QA verified is QA desnagging. For the Ibiza units, MEP and functional snagging are the on-site times from the Lagoons – Ibiza tab; for the other units they are from the QA/QC timer.</p>
     <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
   </details>
 </section>
@@ -234,7 +248,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 <section class="card" id="ai-snagging-performance">
   <details class="fold">
     <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>AI snagging Performance</h2></summary>
-    <p class="card-sub">Material snags the AI found on the first capture, deleted ones included: how many were deleted, and how many were kept but edited. One snag can count under more than one kind of edit. Blank until the unit&#x27;s QA review is finished.</p>
+    <p class="card-sub">Material snags the AI found on the first capture, deleted ones included. Detection accuracy is the share not deleted. Description accuracy is the share of the kept snags whose description was not edited. Blank until the unit&#x27;s QA review is finished.</p>
     <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
   </details>
 </section>
@@ -249,11 +263,11 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 
 <p class="foot">
   Read live from the sheet named in <span class="mono">data/activity-tracker.json</span> &middot; page by
-  <span class="mono">build_activity_tracker.py</span> &middot; 28 Dec 2026.
+  <span class="mono">build_activity_tracker.py</span> &middot; 30 Dec 2026.
 </p>
 
 </div>
-<script type="application/json" id="tracker-config">{"sheet": "1YBullHjSXEQyOBSnUtcuW_ZwMCJRC3GWJYlbHvLBzZc", "tables": [{"id": "summary", "title": "Summary table", "gid": "1901722454", "widths": [8.63, 11.88, 11.5, 20.13, 13.25, 17.75, 28.25, 16.5]}, {"id": "unit-stages", "title": "Unit stages", "gid": "354468703", "links": "Action Items", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 16.25, 26.63, 18.0, 12.63, 12.63, 23.75, 12.63, 12.63, 12.63]}, {"id": "time-motion", "title": "Time and motion", "gid": "1314684167", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 26.63, 16.5, 12.63, 12.63, 12.63, 12.63, 12.63]}, {"id": "snags", "title": "Number of snags", "gid": "1416020132", "widths": [12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 28.25, 16.5, 12.63, 12.63]}, {"id": "ai-snagging-performance", "title": "AI snagging Performance", "gid": "1793986548", "fold": {"title": "What was edited", "columns": ["Description", "Priority", "Trade"]}}, {"id": "ai-de-snagging-performance", "title": "AI de-snagging Performance", "gid": "1220740432", "bold": "Overall % agreed", "widths": [12.63, 20.13, 13, 13, 13, 13, 13, 13, 13]}]}</script>
-<script src="assets/tracker/tracker.js?v=3bb71a8a"></script>
+<script type="application/json" id="tracker-config">{"sheet": "1YBullHjSXEQyOBSnUtcuW_ZwMCJRC3GWJYlbHvLBzZc", "tables": [{"id": "summary", "title": "Summary table", "gid": "1901722454", "widths": [8.63, 11.88, 11.5, 20.13, 13.25, 17.75, 28.25, 16.5]}, {"id": "unit-stages", "title": "Unit stages", "gid": "354468703", "links": "Action Items", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 16.25, 26.63, 18.0, 12.63, 12.63, 23.75, 12.63, 12.63, 12.63]}, {"id": "time-motion", "title": "Time and motion", "gid": "1314684167", "widths": [12.63, 20.13, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 26.63, 16.5, 12.63, 12.63, 12.63, 12.63, 12.63]}, {"id": "snags", "title": "Number of snags", "gid": "1416020132", "widths": [12.63, 12.63, 12.63, 12.63, 12.63, 12.63, 20.13, 13.25, 17.75, 28.25, 16.5, 12.63, 12.63]}, {"id": "ai-snagging-performance", "title": "AI snagging Performance", "gid": "1793986548", "bold": ["Detection accuracy %", "Description accuracy %"], "widths": [12.63, 20.13, 13, 13, 13, 13, 13, 13, 13]}, {"id": "ai-de-snagging-performance", "title": "AI de-snagging Performance", "gid": "1220740432", "bold": ["Overall accuracy %"], "widths": [12.63, 20.13, 13, 13, 13, 13, 13, 13, 13]}]}</script>
+<script src="assets/tracker/tracker.js?v=aa8044e0"></script>
 </body>
 </html>

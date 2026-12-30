@@ -74,15 +74,46 @@
     return th;
   }
 
+  // The cluster filter: a unit's cluster is its name up to the dash ("Marbella – R500"). It
+  // hides the other clusters' rows, and a Total row, which covers every unit. Tables without units stay.
+  var picked = "";
+  function clusterOf(unit) { var m = unit.match(/^(.+?)\s+[–-]\s+/); return m ? m[1] : unit; }
+  function filter() {
+    var bar = document.getElementById("clusters"), units = {}, names = [];
+    document.querySelectorAll(".tk tr[data-cluster]").forEach(function (tr) {
+      var c = tr.dataset.cluster;
+      if (!c) return;
+      if (!units[c]) { units[c] = {}; names.push(c); }
+      units[c][tr.dataset.unit] = 1;
+    });
+    if (names.indexOf(picked) < 0) picked = "";
+    var count = function (c) { return Object.keys(units[c]).length; };
+    var chip = function (value, label, n) {
+      var b = el("button", "chip", label); b.type = "button"; b.append(el("span", "n", n));
+      b.setAttribute("aria-pressed", value === picked);
+      b.addEventListener("click", function () {
+        picked = value; filter();
+        var on = bar.querySelector("[aria-pressed=true]"); if (on) on.focus();
+      });
+      return b;
+    };
+    bar.querySelector(".chips").replaceChildren.apply(bar.querySelector(".chips"),
+      [chip("", "All", names.reduce(function (s, c) { return s + count(c); }, 0))].concat(names.map(function (c) { return chip(c, c, count(c)); })));
+    bar.hidden = names.length < 2;
+    document.querySelectorAll(".tk tr[data-cluster]").forEach(function (tr) { tr.hidden = !!picked && tr.dataset.cluster !== picked; });
+  }
+
   function draw(t, box, data) {
     if (!data || !data.rows.length) { box.replaceChildren(el("p", "msg", "Nothing in this table yet.")); return; }
     var tb = el("table", "tk"), head = el("tr"), sub = el("tr");
     var fold = t.fold ? data.cols.filter(function (c) { return t.fold.columns.indexOf(c.name) >= 0; }) : [];
     var isLink = function (c) { return t.links && c.name.toLowerCase() === t.links.toLowerCase(); };
+    var isBold = function (c) { return (t.bold || []).indexOf(c.name) >= 0; };
+    var unitCol = data.cols.find(function (c) { return c.i && /unit/i.test(c.name); });
     var cls = function (c) { return isLink(c) ? "act" : !c.i ? "l pin" : /unit/i.test(c.name) ? "l pin2" : ""; };
     data.cols.forEach(function (c) {
       var th = el("th", fold.indexOf(c) >= 0 ? "more" : cls(c), c.name); th.scope = "col";
-      if (t.bold && c.name === t.bold) th.classList.add("strong");
+      if (isBold(c)) th.classList.add("strong");
       if (c === fold[0]) head.append(foldHeading(t, tb, fold.length));
       if (fold.indexOf(c) >= 0) { sub.append(th); return; }
       if (fold.length) th.rowSpan = 2;
@@ -91,6 +122,7 @@
     var body = el("tbody");
     data.rows.forEach(function (r) {
       var tr = el("tr");
+      if (unitCol) { var unit = r.cells[unitCol.i] || ""; tr.dataset.unit = unit; tr.dataset.cluster = unit && clusterOf(unit); }
       data.cols.forEach(function (c) {
         var v = r.cells[c.i] || "", td = el(c.i ? "td" : "th", cls(c));
         if (!c.i) td.scope = "row";
@@ -109,7 +141,7 @@
           } else td.textContent = v;
         }
         if (fold.indexOf(c) >= 0) td.className = "more";
-        if (t.bold && c.name === t.bold) td.classList.add("strong");
+        if (isBold(c)) td.classList.add("strong");
         tr.append(td);
         if (fold.length && c === fold[fold.length - 1]) tr.append(el("td", "less"));   // stands in for them when folded
       });
@@ -146,6 +178,7 @@
           "Could not read this table from Google Sheets. The sheet has to be shared as “Anyone with the link: Viewer”."));
       });
     })).then(function () {
+      filter();
       if (ok === CFG.tables.length) document.getElementById("read-at").textContent =
         new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     });
