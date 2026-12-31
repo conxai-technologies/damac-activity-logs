@@ -68,6 +68,7 @@ PAGE_CSS = """
 .fold-cols:hover{color:var(--ink)}
 .fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
+.card-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 /* cluster filter */
 .filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;font-size:13px;color:var(--ink2)}
 .filter[hidden],.tk tr[hidden]{display:none}
@@ -118,11 +119,12 @@ def forward_old_links(own):
 
 
 def card(t):
+    note = f'\n    <p class="card-note">{esc(t["note"])}</p>' if t.get("note") else ""
     return f"""<section class="card" id="{esc(t["id"])}">
   <details class="fold"{" open" if t.get("open") else ""}>
     <summary>{build_time_motion.CHEVRON}<h2>{esc(t["title"])}</h2></summary>
     <p class="card-sub">{esc(t["sub"])}</p>
-    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>{note}
   </details>
 </section>"""
 

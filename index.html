@@ -166,6 +166,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 .fold-cols:hover{color:var(--ink)}
 .fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
+.card-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 /* cluster filter */
 .filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;font-size:13px;color:var(--ink2)}
 .filter[hidden],.tk tr[hidden]{display:none}
@@ -234,6 +235,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
     <summary><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Time and motion</h2></summary>
     <p class="card-sub">Hours spent at each step. AI Snagging is the Matterport capture and QA verified is QA desnagging. For the Ibiza units, MEP and functional snagging are the on-site times from the Lagoons – Ibiza tab; for the other units they are from the QA/QC timer.</p>
     <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
+    <p class="card-note">A dash (-) means the work was done but no usable time was recorded, because the timer was not started or was left running. A blank means the step has not started or is not timed.</p>
   </details>
 </section>
 
@@ -263,7 +265,7 @@ h2{font-size:17px;margin:0;letter-spacing:-.01em;font-weight:670}
 
 <p class="foot">
   Read live from the sheet named in <span class="mono">data/activity-tracker.json</span> &middot; page by
-  <span class="mono">build_activity_tracker.py</span> &middot; 30 Dec 2026.
+  <span class="mono">build_activity_tracker.py</span> &middot; 31 Dec 2026.
 </p>
 
 </div>
