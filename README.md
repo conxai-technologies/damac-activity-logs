@@ -385,7 +385,8 @@ and rebuild; a column with no width gets the sheet's default.
 The sheet has to be shared as *Anyone with the link: Viewer* for the page to read
 it. This site is public, so treat everything in that sheet as public, including
 tabs the page does not show. Headings are the first row with three or more
-filled cells; empty rows, and anything right of the last heading, are left out.
+filled cells; empty rows, and anything right of the last heading, are left out. A row that
+starts with `Note:` shows as a footnote under the table, so its wording changes in the sheet.
 
 The last two tables show how the AI did. They are tabs of the sheet like the others, with
 the percentages as formulas, but their counts are worked out from QA/QC offline and typed

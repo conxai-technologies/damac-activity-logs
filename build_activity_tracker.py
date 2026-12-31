@@ -119,12 +119,11 @@ def forward_old_links(own):
 
 
 def card(t):
-    note = f'\n    <p class="card-note">{esc(t["note"])}</p>' if t.get("note") else ""
     return f"""<section class="card" id="{esc(t["id"])}">
   <details class="fold"{" open" if t.get("open") else ""}>
     <summary>{build_time_motion.CHEVRON}<h2>{esc(t["title"])}</h2></summary>
     <p class="card-sub">{esc(t["sub"])}</p>
-    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>{note}
+    <div class="tk-box"><p class="msg">Reading from Google Sheets&hellip;</p></div>
   </details>
 </section>"""
 
