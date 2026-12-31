@@ -40,17 +40,22 @@
 
   // The table in a tab: headings are the first row with three or more filled cells (a title can sit
   // above them). Columns past the last heading and unheaded empty columns are left out, as are empty rows.
+  // A row that starts with "Note:" is not a table row: it goes under the table as a footnote.
+  var NOTE = /^note:\s*/i;
   function table(rows) {
     var h = rows.findIndex(function (r) { return r.filter(Boolean).length >= 3; });
     if (h < 0) return null;
     var end = 0;
     rows[h].forEach(function (c, i) { if (c) end = i; });
+    var lead = function (r) { return r.cells.find(Boolean) || ""; };
     var body = rows.map(function (r, i) { return { n: i + 1, cells: r }; }).slice(h + 1);
+    var notes = body.map(lead).filter(function (s) { return NOTE.test(s); }).map(function (s) { return s.replace(NOTE, ""); }).filter(Boolean);
+    body = body.filter(function (r) { return !NOTE.test(lead(r)); });
     var cols = [];
     for (var i = 0; i <= end; i++) {
       if (rows[h][i] || body.some(function (r) { return r.cells[i]; })) cols.push({ i: i, name: rows[h][i] || (i ? "" : "Project") });
     }
-    return { cols: cols, rows: body.filter(function (r) { return cols.some(function (c) { return r.cells[c.i]; }); }) };
+    return { cols: cols, notes: notes, rows: body.filter(function (r) { return cols.some(function (c) { return r.cells[c.i]; }); }) };
   }
 
   function el(tag, cls, text) {
@@ -158,6 +163,7 @@
     var scroll = el("div", "tk-scroll"); scroll.tabIndex = 0; scroll.setAttribute("role", "region"); scroll.setAttribute("aria-label", t.title);
     scroll.append(tb);
     box.replaceChildren(scroll);
+    data.notes.forEach(function (s) { box.append(el("p", "card-note", s)); });
     // the second pinned column sits against the first, whatever width that one ends up
     var first = head.firstChild;
     var place = function () { tb.style.setProperty("--pin", first.getBoundingClientRect().width + "px"); };

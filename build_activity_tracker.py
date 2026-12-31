@@ -68,6 +68,7 @@ PAGE_CSS = """
 .fold-cols:hover{color:var(--ink)}
 .fold-cols:focus-visible{outline:2px solid #1b6fc4;outline-offset:2px}
 .fold-cols[aria-expanded=true] .chev{transform:rotate(90deg)}
+.card-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 /* cluster filter */
 .filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;font-size:13px;color:var(--ink2)}
 .filter[hidden],.tk tr[hidden]{display:none}
